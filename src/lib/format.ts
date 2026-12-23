@@ -1,118 +1,40 @@
+
 export function parseTime(val: number) {
-  const days = ~~(val / 86400);
-  const hours = ~~(val / 3600) - days * 24;
+  const days = ~~(val / 86400); const hours = ~~(val / 3600) - days * 24;
   const minutes = ~~(val / 60) - days * 1440 - hours * 60;
   const seconds = ~~val - days * 86400 - hours * 3600 - minutes * 60;
-  const ms = (val - ~~val) * 1000;
-
-  return {
-    days,
-    hours,
-    minutes,
-    seconds,
-    ms,
-  };
+  return { days, hours, minutes, seconds, ms: (val - ~~val) * 1000 };
 }
-
-export function formatTime(val: number) {
-  const { hours, minutes, seconds } = parseTime(val);
-  const h = hours > 0 ? `${hours}:` : '';
-  const m = hours > 0 ? minutes.toString().padStart(2, '0') : minutes;
-  const s = seconds.toString().padStart(2, '0');
-
-  return `${h}${m}:${s}`;
+export function formatTime(val: number): string {
+  const { hours, minutes, seconds } = parseTime(Math.max(0, val));
+  return (hours > 0 ? hours + ':' : '') + (hours > 0 ? String(minutes).padStart(2, '0') : String(minutes)) + ':' + String(seconds).padStart(2, '0');
 }
-
-export function formatShortTime(val: number, formats = ['m', 's'], space = '') {
-  const { days, hours, minutes, seconds, ms } = parseTime(val);
+export function formatShortTime(val: number, formats: string[] = ['m', 's'], space = ''): string {
+  const { days, hours, minutes, seconds, ms } = parseTime(Math.max(0, val));
   let t = '';
-
-  if (days > 0 && formats.indexOf('d') !== -1) t += `${days}d${space}`;
-  if (hours > 0 && formats.indexOf('h') !== -1) t += `${hours}h${space}`;
-  if (minutes > 0 && formats.indexOf('m') !== -1) t += `${minutes}m${space}`;
-  if (seconds > 0 && formats.indexOf('s') !== -1) t += `${seconds}s${space}`;
-  if (ms > 0 && formats.indexOf('ms') !== -1) t += `${ms}ms`;
-
-  if (!t) {
-    return `0${formats[formats.length - 1]}`;
-  }
-
-  return t;
+  if (days > 0 && formats.includes('d')) t += days + 'd' + space;
+  if (hours > 0 && formats.includes('h')) t += hours + 'h' + space;
+  if (minutes > 0 && formats.includes('m')) t += minutes + 'm' + space;
+  if (seconds > 0 && formats.includes('s')) t += seconds + 's' + space;
+  if (!t && ms > 0 && formats.includes('ms')) t += Math.round(ms) + 'ms';
+  return t ? t.trim() : '0s';
 }
-
-export function formatNumber(n: string | number) {
-  return Number(n).toFixed(0);
+export function formatNumber(n: string | number): string { return Number(n || 0).toFixed(0); }
+export function formatLongNumber(value: number): string {
+  const n = Number(value || 0);
+  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'b';
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'm';
+  if (n >= 1e4) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k';
+  if (n >= 1e3) return (n / 1e3).toFixed(2).replace(/\.?0+$/, '') + 'k';
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
-
-export function formatLongNumber(value: number) {
-  const n = Number(value);
-
-  if (n >= 1000000000) {
-    return `${(n / 1000000).toFixed(1)}b`;
-  }
-  if (n >= 1000000) {
-    return `${(n / 1000000).toFixed(1)}m`;
-  }
-  if (n >= 100000) {
-    return `${(n / 1000).toFixed(0)}k`;
-  }
-  if (n >= 10000) {
-    return `${(n / 1000).toFixed(1)}k`;
-  }
-  if (n >= 1000) {
-    return `${(n / 1000).toFixed(2)}k`;
-  }
-
-  return formatNumber(n);
+export function formatLongCurrency(value: number, currency: string = 'USD'): string {
+  const n = Number(value || 0);
+  try { return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: Math.abs(n) >= 1000 ? 0 : 2 }).format(n); }
+  catch { return '$' + formatLongNumber(n); }
 }
-
-export function stringToColor(str: string) {
-  if (!str) {
-    return '#ffffff';
-  }
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  let color = '#';
-  for (let i = 0; i < 3; i++) {
-    const value = (hash >> (i * 8)) & 0xff;
-    color += `00${value.toString(16)}`.slice(-2);
-  }
-  return color;
-}
-
-export function formatCurrency(value: number, currency: string, locale = 'en-US') {
-  let formattedValue: Intl.NumberFormat;
-
-  try {
-    formattedValue = new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: currency,
-    });
-  } catch {
-    // Fallback to default currency format if an error occurs
-    formattedValue = new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: 'USD',
-    });
-  }
-
-  return formattedValue.format(value);
-}
-
-export function formatLongCurrency(value: number, currency: string, locale = 'en-US') {
-  const n = Number(value);
-
-  if (n >= 1000000000) {
-    return `${formatCurrency(n / 1000000000, currency, locale)}b`;
-  }
-  if (n >= 1000000) {
-    return `${formatCurrency(n / 1000000, currency, locale)}m`;
-  }
-  if (n >= 1000) {
-    return `${formatCurrency(n / 1000, currency, locale)}k`;
-  }
-
-  return formatCurrency(n, currency, locale);
+export function stringToColor(str: string): string {
+  if (!str) return '#6b2d8b';
+  let h = 0; for (let i = 0; i < str.length; i++) h = str.charCodeAt(i) + ((h << 5) - h);
+  return 'hsl(' + (Math.abs(h) % 360) + ', 60%, 45%)';
 }

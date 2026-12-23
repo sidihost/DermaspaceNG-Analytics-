@@ -1,53 +1,18 @@
-html body {
+:root {
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
   --primary-color: #6b2d8b;
-  --primary-color-light: #8b4ca8;
-  --primary-color-dark: #4a1d61;
-  --primary-font-color: var(--light-color);
-  --accent-color: #9b4dca;
-
-  /* Modern Clean Design System */
-  --card-bg: var(--background-color);
-  --card-border: rgba(0, 0, 0, 0.08);
-  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  --card-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.06);
-  --card-radius: 10px;
-
-  /* Status Colors - All using brand purple */
-  --status-positive-bg: rgba(107, 45, 139, 0.1);
-  --status-positive-color: #6b2d8b;
-  --status-negative-bg: rgba(107, 45, 139, 0.08);
-  --status-negative-color: #8b4ca8;
-  --status-neutral-bg: var(--base-color-3);
-  --status-neutral-color: var(--font-color-muted);
-
-  /* Online indicator - Brand purple */
-  --online-bg: rgba(107, 45, 139, 0.1);
-  --online-color: #6b2d8b;
-  --online-dot: #6b2d8b;
-
-  /* Interactive states */
-  --hover-bg: var(--base-color-3);
-  --active-bg: rgba(107, 45, 139, 0.1);
-  --focus-ring: rgba(107, 45, 139, 0.4);
+  --primary-color-hover: #582473;
+  --primary-color-light: #f3ecf7;
+  --chart-color-1: #6b2d8b;
+  --chart-color-2: #2680eb;
+  --chart-color-3: #e34850;
+  --chart-color-4: #4b9b4b;
+  --chart-color-5: #f29423;
+  --positive-color: #4b9b4b;
+  --negative-color: #e34850;
 }
-
-html[data-theme="dark"] body,
-html body[data-theme="dark"] {
-  --card-bg: var(--base-color-3);
-  --card-border: rgba(255, 255, 255, 0.08);
-  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  --card-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.25);
-
-  --status-positive-bg: rgba(139, 76, 168, 0.15);
-  --status-positive-color: #a855f7;
-  --status-negative-bg: rgba(139, 76, 168, 0.1);
-  --status-negative-color: #c084fc;
-
-  --online-bg: rgba(139, 76, 168, 0.15);
-  --online-color: #a855f7;
-  --online-dot: #a855f7;
-
-  --hover-bg: var(--base-color-4);
-  --active-bg: rgba(168, 85, 247, 0.15);
-  --focus-ring: rgba(168, 85, 247, 0.5);
+[data-theme='dark'] {
+  --primary-color: #a864cc;
+  --primary-color-hover: #b87dd6;
+  --primary-color-light: rgba(168, 100, 204, 0.16);
 }

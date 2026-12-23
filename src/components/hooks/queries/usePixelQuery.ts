@@ -1,15 +1,1 @@
-import { useApi } from '../useApi';
-import { useModified } from '../useModified';
-
-export function usePixelQuery(pixelId: string) {
-  const { get, useQuery } = useApi();
-  const { modified } = useModified(`pixel:${pixelId}`);
-
-  return useQuery({
-    queryKey: ['pixel', { pixelId, modified }],
-    queryFn: () => {
-      return get(`/pixels/${pixelId}`);
-    },
-    enabled: !!pixelId,
-  });
-}
+import { useApi } from '../useApi'; export function usePixelQuery(id: string, o?: any) { const { get, useQuery } = useApi(); return useQuery<any>({ queryKey: ['pixel', id], queryFn: () => get('/pixels/' + id), enabled: !!id, ...o }); }

@@ -1,33 +1,7 @@
-import { useEffect } from 'react';
-import { useApi } from '@/components/hooks/useApi';
-import { setConfig, useApp } from '@/store/app';
-
-export type Config = {
-  cloudMode: boolean;
-  faviconUrl?: string;
-  linksUrl?: string;
-  pixelsUrl?: string;
-  privateMode: boolean;
-  telemetryDisabled: boolean;
-  trackerScriptName?: string;
-  updatesDisabled: boolean;
-};
-
-export function useConfig(): Config {
-  const { config } = useApp();
-  const { get } = useApi();
-
-  async function loadConfig() {
-    const data = await get(`/config`);
-
-    setConfig(data);
-  }
-
-  useEffect(() => {
-    if (!config) {
-      loadConfig();
-    }
-  }, []);
-
-  return config;
+'use client'; import { useEffect } from 'react'; import store, { setConfig } from '@/store/app'; import { useApi } from './useApi';
+export function useConfig() {
+  const config = store(s => s.config); const { get, useQuery } = useApi();
+  const { data } = useQuery({ queryKey: ['config'], queryFn: () => get('/config'), staleTime: Infinity, enabled: !config });
+  useEffect(() => { if (data && !config) setConfig(data); }, [data, config]);
+  return config || data || { cloudMode: false, privateMode: false, telemetryDisabled: true, updatesDisabled: true };
 }

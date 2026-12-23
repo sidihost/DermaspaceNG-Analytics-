@@ -1,375 +1,47 @@
-import {
-  addDays,
-  addHours,
-  addMinutes,
-  addMonths,
-  addWeeks,
-  addYears,
-  differenceInCalendarDays,
-  differenceInCalendarMonths,
-  differenceInCalendarWeeks,
-  differenceInCalendarYears,
-  differenceInHours,
-  differenceInMinutes,
-  endOfDay,
-  endOfHour,
-  endOfMinute,
-  endOfMonth,
-  endOfWeek,
-  endOfYear,
-  format,
-  isBefore,
-  isDate,
-  isEqual,
-  isSameDay,
-  max,
-  min,
-  startOfDay,
-  startOfHour,
-  startOfMinute,
-  startOfMonth,
-  startOfWeek,
-  startOfYear,
-  subDays,
-  subHours,
-  subMinutes,
-  subMonths,
-  subWeeks,
-  subYears,
-} from 'date-fns';
-import { utcToZonedTime } from 'date-fns-tz';
-import { getDateLocale } from '@/lib/lang';
-import type { DateRange } from '@/lib/types';
 
-export const TIME_UNIT = {
-  minute: 'minute',
-  hour: 'hour',
-  day: 'day',
-  week: 'week',
-  month: 'month',
-  year: 'year',
-};
-
-export const DATE_FUNCTIONS = {
-  minute: {
-    diff: differenceInMinutes,
-    add: addMinutes,
-    sub: subMinutes,
-    start: startOfMinute,
-    end: endOfMinute,
-  },
-  hour: {
-    diff: differenceInHours,
-    add: addHours,
-    sub: subHours,
-    start: startOfHour,
-    end: endOfHour,
-  },
-  day: {
-    diff: differenceInCalendarDays,
-    add: addDays,
-    sub: subDays,
-    start: startOfDay,
-    end: endOfDay,
-  },
-  week: {
-    diff: differenceInCalendarWeeks,
-    add: addWeeks,
-    sub: subWeeks,
-    start: startOfWeek,
-    end: endOfWeek,
-  },
-  month: {
-    diff: differenceInCalendarMonths,
-    add: addMonths,
-    sub: subMonths,
-    start: startOfMonth,
-    end: endOfMonth,
-  },
-  year: {
-    diff: differenceInCalendarYears,
-    add: addYears,
-    sub: subYears,
-    start: startOfYear,
-    end: endOfYear,
-  },
-};
-
-export const DATE_FORMATS = {
-  minute: 'yyyy-MM-dd HH:mm',
-  hour: 'yyyy-MM-dd HH',
-  day: 'yyyy-MM-dd',
-  week: "yyyy-'W'II",
-  month: 'yyyy-MM',
-  year: 'yyyy',
-};
-
-const TIMEZONE_MAPPINGS: Record<string, string> = {
-  'Asia/Calcutta': 'Asia/Kolkata',
-};
-
-export function normalizeTimezone(timezone: string): string {
-  return TIMEZONE_MAPPINGS[timezone] || timezone;
+import { addDays, addHours, addMinutes, addMonths, addYears, endOfDay, endOfHour, endOfMonth, endOfWeek, endOfYear, format, isValid, startOfDay, startOfHour, startOfMinute, startOfMonth, startOfWeek, startOfYear, subDays, subHours, subMonths, subYears } from 'date-fns';
+export const DATE_FORMATS: Record<string, string> = { minute: 'h:mm a', hour: 'h a', day: 'MMM d', month: 'MMM yyyy', year: 'yyyy' };
+export function getTimezone(): string { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } }
+export function isInvalidDate(date: any): boolean { if (!date) return true; return !isValid(date instanceof Date ? date : new Date(date)); }
+export function formatDate(date: Date | string | number, str = 'PP', _locale?: string): string {
+  const d = date instanceof Date ? date : new Date(date);
+  if (!isValid(d)) return '';
+  try { return format(d, str); } catch { return d.toLocaleDateString('en-US'); }
 }
-
-export function isValidTimezone(timezone: string) {
-  try {
-    const normalizedTimezone = normalizeTimezone(timezone);
-    Intl.DateTimeFormat(undefined, { timeZone: normalizedTimezone });
-    return true;
-  } catch {
-    return false;
+export function getDateUnit(startDate: Date, endDate: Date): string {
+  const diffHours = Math.abs(endDate.getTime() - startDate.getTime()) / 3600000;
+  if (diffHours <= 2) return 'minute'; if (diffHours <= 48) return 'hour'; if (diffHours <= 2160) return 'day'; if (diffHours <= 17520) return 'month'; return 'year';
+}
+export function parseDateRange(value: string = '24hour') {
+  const now = new Date(); const v = String(value || '24hour');
+  if (v.startsWith('range:')) {
+    const [, start, end] = v.split(':'); const s = new Date(Number(start)); const e = new Date(Number(end));
+    return { value: v, startDate: isValid(s) ? s : subHours(now, 24), endDate: isValid(e) ? e : now, unit: getDateUnit(s, e), num: 1 };
+  }
+  switch (v) {
+    case '0day': case 'today': return { value: v, startDate: startOfDay(now), endDate: endOfDay(now), unit: 'hour', num: 1 };
+    case '1day': return { value: v, startDate: subHours(now, 24), endDate: now, unit: 'hour', num: 24 };
+    case '7day': return { value: v, startDate: startOfDay(subDays(now, 6)), endDate: endOfDay(now), unit: 'day', num: 7 };
+    case '30day': return { value: v, startDate: startOfDay(subDays(now, 29)), endDate: endOfDay(now), unit: 'day', num: 30 };
+    case '90day': return { value: v, startDate: startOfDay(subDays(now, 89)), endDate: endOfDay(now), unit: 'day', num: 90 };
+    case '0week': return { value: v, startDate: startOfWeek(now), endDate: endOfWeek(now), unit: 'day', num: 1 };
+    case '0month': return { value: v, startDate: startOfMonth(now), endDate: endOfMonth(now), unit: 'day', num: 1 };
+    case '0year': return { value: v, startDate: startOfYear(now), endDate: endOfYear(now), unit: 'month', num: 1 };
+    case '6month': return { value: v, startDate: startOfMonth(subMonths(now, 5)), endDate: endOfMonth(now), unit: 'month', num: 6 };
+    case '12month': return { value: v, startDate: startOfMonth(subMonths(now, 11)), endDate: endOfMonth(now), unit: 'month', num: 12 };
+    case 'all': return { value: v, startDate: subYears(now, 1), endDate: now, unit: 'month', num: 1 };
+    default: return { value: '24hour', startDate: startOfHour(subHours(now, 23)), endDate: endOfHour(now), unit: 'hour', num: 24 };
   }
 }
-
-export function getTimezone() {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
-
-export function parseDateValue(value: string) {
-  const match = value.match?.(/^(?<num>[0-9-]+)(?<unit>hour|day|week|month|year)$/);
-
-  if (!match) return null;
-
-  const { num, unit } = match.groups;
-
-  return { num: +num, unit };
-}
-
-export function parseDateRange(value: string, locale = 'en-US', timezone?: string): DateRange {
-  if (typeof value !== 'string') {
-    return null;
+export function generateTimeSeries<T extends { x: string | Date; y?: number }>(data: T[], minDate: Date, maxDate: Date, unit: string, _timezone?: string) {
+  const map = new Map<string, number>();
+  for (const item of data || []) { const d = new Date(item.x); if (isValid(d)) map.set(d.toISOString(), Number(item.y || 0)); }
+  const out: Array<{ x: string; y: number }> = [];
+  let cursor = unit === 'minute' ? startOfMinute(minDate) : unit === 'hour' ? startOfHour(minDate) : unit === 'month' ? startOfMonth(minDate) : unit === 'year' ? startOfYear(minDate) : startOfDay(minDate);
+  const end = maxDate.getTime(); let guard = 0;
+  while (cursor.getTime() <= end && guard++ < 400) {
+    const key = cursor.toISOString(); out.push({ x: key, y: map.get(key) ?? 0 });
+    cursor = unit === 'minute' ? addMinutes(cursor, 1) : unit === 'hour' ? addHours(cursor, 1) : unit === 'month' ? addMonths(cursor, 1) : unit === 'year' ? addYears(cursor, 1) : addDays(cursor, 1);
   }
-
-  if (value.startsWith('range')) {
-    const [, startTime, endTime] = value.split(':');
-
-    const startDate = new Date(+startTime);
-    const endDate = new Date(+endTime);
-    const unit = getMinimumUnit(startDate, endDate);
-
-    return {
-      startDate,
-      endDate,
-      value,
-      ...parseDateValue(value),
-      unit,
-    };
-  }
-
-  const date = new Date();
-  const now = timezone ? utcToZonedTime(date, timezone) : date;
-  const dateLocale = getDateLocale(locale);
-  const { num = 1, unit } = parseDateValue(value);
-
-  switch (unit) {
-    case 'hour':
-      return {
-        startDate: num ? subHours(startOfHour(now), num) : startOfHour(now),
-        endDate: endOfHour(now),
-        offset: 0,
-        num: num || 1,
-        unit,
-        value,
-      };
-    case 'day':
-      return {
-        startDate: num ? subDays(startOfDay(now), num) : startOfDay(now),
-        endDate: endOfDay(now),
-        unit: num ? 'day' : 'hour',
-        offset: 0,
-        num: num || 1,
-        value,
-      };
-    case 'week':
-      return {
-        startDate: num
-          ? subWeeks(startOfWeek(now, { locale: dateLocale }), num)
-          : startOfWeek(now, { locale: dateLocale }),
-        endDate: endOfWeek(now, { locale: dateLocale }),
-        unit: 'day',
-        offset: 0,
-        num: num || 1,
-        value,
-      };
-    case 'month':
-      return {
-        startDate: num ? subMonths(startOfMonth(now), num) : startOfMonth(now),
-        endDate: endOfMonth(now),
-        unit: num ? 'month' : 'day',
-        offset: 0,
-        num: num || 1,
-        value,
-      };
-    case 'year':
-      return {
-        startDate: num ? subYears(startOfYear(now), num) : startOfYear(now),
-        endDate: endOfYear(now),
-        unit: 'month',
-        offset: 0,
-        num: num || 1,
-        value,
-      };
-  }
-}
-
-export function getOffsetDateRange(dateRange: DateRange, offset: number) {
-  if (offset === 0) {
-    return dateRange;
-  }
-
-  const { startDate, endDate, unit, num, value } = dateRange;
-
-  const change = num * offset;
-  const { add } = DATE_FUNCTIONS[unit];
-  const { unit: originalUnit } = parseDateValue(value) || {};
-
-  switch (originalUnit) {
-    case 'day':
-      return {
-        ...dateRange,
-        offset,
-        startDate: addDays(startDate, change),
-        endDate: addDays(endDate, change),
-      };
-    case 'week':
-      return {
-        ...dateRange,
-        offset,
-        startDate: addWeeks(startDate, change),
-        endDate: addWeeks(endDate, change),
-      };
-    case 'month':
-      return {
-        ...dateRange,
-        offset,
-        startDate: addMonths(startDate, change),
-        endDate: addMonths(endDate, change),
-      };
-    case 'year':
-      return {
-        ...dateRange,
-        offset,
-        startDate: addYears(startDate, change),
-        endDate: addYears(endDate, change),
-      };
-    default:
-      return {
-        startDate: add(startDate, change),
-        endDate: add(endDate, change),
-        offset,
-        value,
-        unit,
-        num,
-      };
-  }
-}
-
-export function getAllowedUnits(startDate: Date, endDate: Date) {
-  const units = ['minute', 'hour', 'day', 'month', 'year'];
-  const minUnit = getMinimumUnit(startDate, endDate);
-  const index = units.indexOf(minUnit === 'year' ? 'month' : minUnit);
-
-  return index >= 0 ? units.splice(index) : [];
-}
-
-export function getMinimumUnit(startDate: number | Date, endDate: number | Date) {
-  if (differenceInMinutes(endDate, startDate) <= 60) {
-    return 'minute';
-  } else if (differenceInHours(endDate, startDate) <= 48) {
-    return 'hour';
-  } else if (differenceInCalendarMonths(endDate, startDate) <= 6) {
-    return 'day';
-  } else if (differenceInCalendarMonths(endDate, startDate) <= 24) {
-    return 'month';
-  }
-
-  return 'year';
-}
-
-export function maxDate(...args: Date[]) {
-  return max(args.filter(n => isDate(n)));
-}
-
-export function minDate(...args: any[]) {
-  return min(args.filter(n => isDate(n)));
-}
-
-export function getCompareDate(compare: string, startDate: Date, endDate: Date) {
-  if (compare === 'yoy') {
-    return { compare, startDate: subYears(startDate, 1), endDate: subYears(endDate, 1) };
-  }
-
-  if (compare === 'prev') {
-    const diff = differenceInMinutes(endDate, startDate);
-
-    return { compare, startDate: subMinutes(startDate, diff), endDate: subMinutes(endDate, diff) };
-  }
-
-  return {};
-}
-
-export function getDayOfWeekAsDate(dayOfWeek: number) {
-  const startOfWeekDay = startOfWeek(new Date());
-  const daysToAdd = [0, 1, 2, 3, 4, 5, 6].indexOf(dayOfWeek);
-  let currentDate = addDays(startOfWeekDay, daysToAdd);
-
-  // Ensure we're not returning a past date
-  if (isSameDay(currentDate, startOfWeekDay)) {
-    currentDate = addDays(currentDate, 7);
-  }
-
-  return currentDate;
-}
-
-export function formatDate(
-  date: string | number | Date,
-  dateFormat: string = 'PPpp',
-  locale = 'en-US',
-) {
-  return format(typeof date === 'string' ? new Date(date) : date, dateFormat, {
-    locale: getDateLocale(locale),
-  });
-}
-
-export function generateTimeSeries(
-  data: { x: string; y: number; d?: string }[],
-  minDate: Date,
-  maxDate: Date,
-  unit: string,
-  locale: string,
-) {
-  const add = DATE_FUNCTIONS[unit].add;
-  const start = DATE_FUNCTIONS[unit].start;
-  const fmt = DATE_FORMATS[unit];
-
-  let current = start(minDate);
-  const end = start(maxDate);
-
-  const timeseries: string[] = [];
-
-  while (isBefore(current, end) || isEqual(current, end)) {
-    timeseries.push(formatDate(current, fmt, locale));
-    current = add(current, 1);
-  }
-
-  const lookup = new Map(data.map(({ x, y, d }) => [formatDate(x, fmt, locale), { x, y, d }]));
-
-  return timeseries.map(t => {
-    const { x, y, d } = lookup.get(t) || {};
-
-    return { x: t, d: d ?? x, y: y ?? null };
-  });
-}
-
-export function getDateRangeValue(startDate: Date, endDate: Date) {
-  return `range:${startDate.getTime()}:${endDate.getTime()}`;
-}
-
-export function getMonthDateRangeValue(date: Date) {
-  return getDateRangeValue(startOfMonth(date), endOfMonth(date));
-}
-
-export function isInvalidDate(date: any) {
-  return date instanceof Date && Number.isNaN(date.getTime());
+  return out;
 }

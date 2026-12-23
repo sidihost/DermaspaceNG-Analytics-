@@ -1,18 +1,1 @@
-import { useDateRange, useNavigation } from '@/components/hooks';
-import { getMonthDateRangeValue } from '@/lib/date';
-import { MonthSelect } from './MonthSelect';
-
-export function MonthFilter() {
-  const { router, updateParams } = useNavigation();
-  const {
-    dateRange: { startDate },
-  } = useDateRange();
-
-  const handleMonthSelect = (date: Date) => {
-    const range = getMonthDateRangeValue(date);
-
-    router.push(updateParams({ date: range, offset: undefined }));
-  };
-
-  return <MonthSelect date={startDate} onChange={handleMonthSelect} />;
-}
+'use client'; import { ListItem, Select } from '@umami/react-zen'; import { format, subMonths } from 'date-fns'; export function MonthFilter({ value, onChange, ...props }: any) { const m = Array.from({ length: 12 }, (_, i) => { const d = subMonths(new Date(), i); return { value: format(d, 'yyyy-MM'), label: format(d, 'MMMM yyyy') }; }); return (<Select value={value || m[0].value} onChange={onChange} {...props}>{m.map(x => (<ListItem key={x.value} id={x.value}>{x.label}</ListItem>))}</Select>); }

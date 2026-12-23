@@ -1,12 +1,1 @@
-import { useApi } from '../useApi';
-
-export function useSessionDataQuery(websiteId: string, sessionId: string) {
-  const { get, useQuery } = useApi();
-
-  return useQuery({
-    queryKey: ['session:data', { websiteId, sessionId }],
-    queryFn: () => {
-      return get(`/websites/${websiteId}/sessions/${sessionId}/properties`, { websiteId });
-    },
-  });
-}
+import { useApi } from '../useApi'; export function useSessionDataQuery(w: string, s: string, o?: any) { const { get, useQuery } = useApi(); return useQuery<any>({ queryKey: ['session-data', w, s], queryFn: () => get('/websites/' + w + '/sessions/' + s + '/properties'), enabled: !!(w && s), ...o }); }

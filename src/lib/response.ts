@@ -1,58 +1,8 @@
-export function ok() {
-  return Response.json({ ok: true });
-}
-
-export function json(data: Record<string, any> = {}) {
-  return Response.json(data);
-}
-
-export function badRequest(error?: Record<string, any>) {
-  return Response.json(
-    {
-      error: { message: 'Bad request', code: 'bad-request', status: 400, ...error },
-    },
-    { status: 400 },
-  );
-}
-
-export function unauthorized(error?: Record<string, any>) {
-  return Response.json(
-    {
-      error: {
-        message: 'Unauthorized',
-        code: 'unauthorized',
-        status: 401,
-        ...error,
-      },
-    },
-    { status: 401 },
-  );
-}
-
-export function forbidden(error?: Record<string, any>) {
-  return Response.json(
-    { error: { message: 'Forbidden', code: 'forbidden', status: 403, ...error } },
-    { status: 403 },
-  );
-}
-
-export function notFound(error?: Record<string, any>) {
-  return Response.json(
-    { error: { message: 'Not found', code: 'not-found', status: 404, ...error } },
-    { status: 404 },
-  );
-}
-
-export function serverError(error?: Record<string, any>) {
-  return Response.json(
-    {
-      error: {
-        message: 'Server error',
-        code: 'server-error',
-        status: 500,
-        ...error,
-      },
-    },
-    { status: 500 },
-  );
-}
+import { NextResponse } from 'next/server';
+export function ok() { return NextResponse.json({ ok: true }); }
+export function json(data: any, init?: ResponseInit) { return NextResponse.json(data, init); }
+export function badRequest(b: any = { error: { status: 400, message: 'Bad request' } }) { return NextResponse.json(b, { status: 400 }); }
+export function unauthorized(b: any = { error: { status: 401, message: 'Unauthorized' } }) { return NextResponse.json(b, { status: 401 }); }
+export function forbidden(b: any = { error: { status: 403, message: 'Forbidden' } }) { return NextResponse.json(b, { status: 403 }); }
+export function notFound(b: any = { error: { status: 404, message: 'Not found' } }) { return NextResponse.json(b, { status: 404 }); }
+export function serverError(b: any = { error: { status: 500, message: 'Server error' } }) { return NextResponse.json(b, { status: 500 }); }

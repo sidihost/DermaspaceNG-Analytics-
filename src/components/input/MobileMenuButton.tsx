@@ -1,17 +1,1 @@
-import { Button, Dialog, type DialogProps, DialogTrigger, Icon, Modal } from '@umami/react-zen';
-import { Menu } from '@/components/icons';
-
-export function MobileMenuButton(props: DialogProps) {
-  return (
-    <DialogTrigger>
-      <Button>
-        <Icon>
-          <Menu />
-        </Icon>
-      </Button>
-      <Modal placement="left" offset="80px">
-        <Dialog variant="sheet" {...props} />
-      </Modal>
-    </DialogTrigger>
-  );
-}
+'use client'; import { Button, Dialog, DialogTrigger, Popover } from '@umami/react-zen'; import { Menu } from 'lucide-react'; export function MobileMenuButton({ children }: any) { return (<DialogTrigger><Button variant="quiet" aria-label="Menu"><Menu size={20} /></Button><Popover><Dialog style={{ minWidth: 260, padding: 8 }}>{({ close }: any) => typeof children === 'function' ? children({ close }) : children}</Dialog></Popover></DialogTrigger>); }

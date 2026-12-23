@@ -1,25 +1,17 @@
-export function setItem(key: string, data: any, session?: boolean) {
-  if (typeof window !== 'undefined' && data) {
-    return (session ? sessionStorage : localStorage).setItem(key, JSON.stringify(data));
-  }
-}
 
 export function getItem(key: string, session?: boolean): any {
-  if (typeof window !== 'undefined') {
-    const value = (session ? sessionStorage : localStorage).getItem(key);
-
-    if (value !== 'undefined' && value !== null) {
-      try {
-        return JSON.parse(value);
-      } catch {
-        return null;
-      }
-    }
-  }
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = (session ? window.sessionStorage : window.localStorage).getItem(key);
+    if (raw === null) return null;
+    try { return JSON.parse(raw); } catch { return raw; }
+  } catch { return null; }
 }
-
-export function removeItem(key: string, session?: boolean) {
-  if (typeof window !== 'undefined') {
-    return (session ? sessionStorage : localStorage).removeItem(key);
-  }
+export function setItem(key: string, value: any, session?: boolean): void {
+  if (typeof window === 'undefined') return;
+  try { (session ? window.sessionStorage : window.localStorage).setItem(key, typeof value === 'string' ? value : JSON.stringify(value)); } catch {}
+}
+export function removeItem(key: string, session?: boolean): void {
+  if (typeof window === 'undefined') return;
+  try { (session ? window.sessionStorage : window.localStorage).removeItem(key); } catch {}
 }

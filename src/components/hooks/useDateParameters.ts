@@ -1,18 +1,2 @@
-import { useDateRange } from './useDateRange';
-import { useTimezone } from './useTimezone';
-
-export function useDateParameters() {
-  const {
-    dateRange: { startDate, endDate, unit },
-  } = useDateRange();
-  const { timezone, localToUtc, canonicalizeTimezone } = useTimezone();
-
-  return {
-    startAt: +localToUtc(startDate),
-    endAt: +localToUtc(endDate),
-    startDate: localToUtc(startDate).toISOString(),
-    endDate: localToUtc(endDate).toISOString(),
-    unit,
-    timezone: canonicalizeTimezone(timezone),
-  };
-}
+'use client'; import { useDateRange } from './useDateRange'; import { useTimezone } from './useTimezone';
+export function useDateParameters() { const { dateRange } = useDateRange(); const { timezone } = useTimezone(); return { startAt: dateRange.startDate.getTime(), endAt: dateRange.endDate.getTime(), unit: dateRange.unit, timezone, dateRange }; }

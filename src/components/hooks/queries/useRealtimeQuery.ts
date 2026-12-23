@@ -1,17 +1,1 @@
-import { REALTIME_INTERVAL } from '@/lib/constants';
-import type { RealtimeData } from '@/lib/types';
-import { useApi } from '../useApi';
-
-export function useRealtimeQuery(websiteId: string) {
-  const { get, useQuery } = useApi();
-  const { data, isLoading, error } = useQuery<RealtimeData>({
-    queryKey: ['realtime', { websiteId }],
-    queryFn: async () => {
-      return get(`/realtime/${websiteId}`);
-    },
-    enabled: !!websiteId,
-    refetchInterval: REALTIME_INTERVAL,
-  });
-
-  return { data, isLoading, error };
-}
+import { useApi } from '../useApi'; export function useRealtimeQuery(w: string, o?: any) { const { get, useQuery } = useApi(); return useQuery<any>({ queryKey: ['realtime', w], queryFn: () => get('/realtime/' + w), enabled: !!w, refetchInterval: 5000, ...o }); }

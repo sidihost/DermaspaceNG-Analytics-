@@ -1,15 +1,1 @@
-import { useApi } from '../useApi';
-import { useModified } from '../useModified';
-
-export function useReportQuery(reportId: string) {
-  const { get, useQuery } = useApi();
-  const { modified } = useModified(`report:${reportId}`);
-
-  return useQuery({
-    queryKey: ['report', { reportId, modified }],
-    queryFn: () => {
-      return get(`/reports/${reportId}`);
-    },
-    enabled: !!reportId,
-  });
-}
+import { useApi } from '../useApi'; export function useReportQuery(id: string, o?: any) { const { get, useQuery } = useApi(); return useQuery<any>({ queryKey: ['report', id], queryFn: () => get('/reports/' + id), enabled: !!id, ...o }); }

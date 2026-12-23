@@ -1,15 +1,1 @@
-import { useApi } from '../useApi';
-import { useModified } from '../useModified';
-import { usePagedQuery } from '../usePagedQuery';
-
-export function useTeamWebsitesQuery(teamId: string) {
-  const { get } = useApi();
-  const { modified } = useModified(`websites`);
-
-  return usePagedQuery({
-    queryKey: ['teams:websites', { teamId, modified }],
-    queryFn: (params: any) => {
-      return get(`/teams/${teamId}/websites`, params);
-    },
-  });
-}
+import { useApi } from '../useApi'; export function useTeamWebsitesQuery(t: string, p?: any, o?: any) { const { get, useQuery } = useApi(); return useQuery<any>({ queryKey: ['teams:websites', t, p], queryFn: () => get('/teams/' + t + '/websites', p), enabled: !!t, ...o }); }

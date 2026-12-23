@@ -1,0 +1,51 @@
+name: Sync Upstream Umami
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create upstream sync branch and PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/umami-software/umami.git || true
+          git fetch upstream master --tags
+
+          DEFAULT_BRANCH=$(git remote show origin | awk '/HEAD branch/ {print $NF}')
+          SYNC_BRANCH="sync/upstream-umami-$(date +%Y%m%d)"
+
+          git checkout -b "$SYNC_BRANCH" "origin/$DEFAULT_BRANCH"
+          if git merge --no-commit --no-ff upstream/master; then
+            if git diff --cached --quiet; then
+              echo "Already up to date with upstream Umami."
+              exit 0
+            fi
+            git commit -m "chore: sync upstream umami UI & core updates"
+            git push -u origin "$SYNC_BRANCH"
+            gh pr create \
+              --base "$DEFAULT_BRANCH" \
+              --head "$SYNC_BRANCH" \
+              --title "Sync upstream Umami updates" \
+              --body "Automated sync from \`umami-software/umami\` (master). Review conflicts and verify DermaspaceNG branding before merging."
+          else
+            echo "Merge conflicts detected while merging upstream/master. Resolve manually in a local branch."
+            git merge --abort || true
+            exit 1
+          fi

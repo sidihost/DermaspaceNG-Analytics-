@@ -1,15 +1,1 @@
-import { useApi } from '../useApi';
-import { useModified } from '../useModified';
-
-export function useUserTeamsQuery(userId: string) {
-  const { get, useQuery } = useApi();
-  const { modified } = useModified(`teams`);
-
-  return useQuery({
-    queryKey: ['teams', { userId, modified }],
-    queryFn: () => {
-      return get(`/users/${userId}/teams`);
-    },
-    enabled: !!userId,
-  });
-}
+import { useApi } from '../useApi'; export function useUserTeamsQuery(id: string, p?: any, o?: any) { const { get, useQuery } = useApi(); return useQuery<any>({ queryKey: ['users:teams', id, p], queryFn: () => get('/users/' + id + '/teams', p), enabled: !!id, ...o }); }

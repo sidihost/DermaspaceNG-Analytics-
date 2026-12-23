@@ -1,74 +1,12 @@
-import { BROWSERS, OS_NAMES } from '@/lib/constants';
-import regions from '../../../public/iso-3166-2.json';
-import { useCountryNames } from './useCountryNames';
-import { useLanguageNames } from './useLanguageNames';
-import { useLocale } from './useLocale';
-import { useMessages } from './useMessages';
-
+'use client'; import { useCallback } from 'react'; import { BROWSERS, OS_NAMES } from '@/lib/constants'; import { useCountryNames } from './useCountryNames'; import { useLanguageNames } from './useLanguageNames'; import { useMessages } from './useMessages'; import { useRegionNames } from './useRegionNames';
 export function useFormat() {
-  const { formatMessage, labels } = useMessages();
-  const { locale } = useLocale();
-  const { countryNames } = useCountryNames(locale);
-  const { languageNames } = useLanguageNames(locale);
-
-  const formatOS = (value: string): string => {
-    return OS_NAMES[value] || value;
-  };
-
-  const formatBrowser = (value: string): string => {
-    return BROWSERS[value] || value;
-  };
-
-  const formatDevice = (value: string): string => {
-    return formatMessage(labels[value] || labels.unknown);
-  };
-
-  const formatCountry = (value: string): string => {
-    return countryNames[value] || value;
-  };
-
-  const formatRegion = (value?: string): string => {
-    const [country] = value?.split('-') || [];
-    return regions[value] ? `${regions[value]}, ${countryNames[country]}` : value;
-  };
-
-  const formatCity = (value: string, country?: string): string => {
-    return countryNames[country] ? `${value}, ${countryNames[country]}` : value;
-  };
-
-  const formatLanguage = (value: string): string => {
-    return languageNames[value?.split('-')[0]] || value;
-  };
-
-  const formatValue = (value: string, type: string, data?: Record<string, any>): string => {
-    switch (type) {
-      case 'os':
-        return formatOS(value);
-      case 'browser':
-        return formatBrowser(value);
-      case 'device':
-        return formatDevice(value);
-      case 'country':
-        return formatCountry(value);
-      case 'region':
-        return formatRegion(value);
-      case 'city':
-        return formatCity(value, data?.country);
-      case 'language':
-        return formatLanguage(value);
-      default:
-        return typeof value === 'string' ? value : undefined;
-    }
-  };
-
-  return {
-    formatOS,
-    formatBrowser,
-    formatDevice,
-    formatCountry,
-    formatRegion,
-    formatCity,
-    formatLanguage,
-    formatValue,
-  };
+  const { formatMessage, labels } = useMessages(); const { countryNames } = useCountryNames(); const { languageNames } = useLanguageNames(); const { getRegionName } = useRegionNames();
+  const formatBrowser = useCallback((v: string) => BROWSERS[v] || v || formatMessage(labels.unknown), [formatMessage, labels]);
+  const formatOS = useCallback((v: string) => OS_NAMES[v] || v || formatMessage(labels.unknown), [formatMessage, labels]);
+  const formatDevice = useCallback((v: string) => v ? v[0].toUpperCase() + v.slice(1) : formatMessage(labels.unknown), [formatMessage, labels]);
+  const formatCountry = useCallback((v: string) => countryNames?.[v] || v || formatMessage(labels.unknown), [countryNames, formatMessage, labels]);
+  const formatRegion = useCallback((v: string) => getRegionName(v) || v || formatMessage(labels.unknown), [getRegionName, formatMessage, labels]);
+  const formatLanguage = useCallback((v: string) => languageNames?.[v] || v || formatMessage(labels.unknown), [languageNames, formatMessage, labels]);
+  const formatValue = useCallback((v: string, t: string) => t === 'browser' ? formatBrowser(v) : t === 'os' ? formatOS(v) : t === 'device' ? formatDevice(v) : t === 'country' ? formatCountry(v) : t === 'region' ? formatRegion(v) : t === 'language' ? formatLanguage(v) : v, [formatBrowser, formatOS, formatDevice, formatCountry, formatRegion, formatLanguage]);
+  return { formatBrowser, formatOS, formatDevice, formatCountry, formatRegion, formatLanguage, formatValue };
 }

@@ -1,60 +1,9 @@
-import { useEffect } from 'react';
-import { LOCALE_CONFIG } from '@/lib/constants';
-import { httpGet } from '@/lib/fetch';
-import { getDateLocale, getTextDirection } from '@/lib/lang';
-import { setItem } from '@/lib/storage';
-import { setLocale, useApp } from '@/store/app';
-import enUS from '../../../public/intl/country/en-US.json';
-import { useForceUpdate } from './useForceUpdate';
-
-const messages = {
-  'en-US': enUS,
-};
-
-const selector = (state: { locale: string }) => state.locale;
-
+'use client'; import { useEffect, useState } from 'react'; import { DEFAULT_LOCALE } from '@/lib/constants'; import { languages } from '@/lib/lang'; import store, { setLocale } from '@/store/app';
+const cache: Record<string, any> = { 'en-US': {} };
 export function useLocale() {
-  const locale = useApp(selector);
-  const forceUpdate = useForceUpdate();
-  const dir = getTextDirection(locale);
-  const dateLocale = getDateLocale(locale);
-
-  async function loadMessages(locale: string) {
-    const { data } = await httpGet(`${process.env.basePath || ''}/intl/messages/${locale}.json`);
-
-    messages[locale] = data;
-  }
-
-  async function saveLocale(value: string) {
-    if (!messages[value]) {
-      await loadMessages(value);
-    }
-
-    setItem(LOCALE_CONFIG, value);
-
-    document.getElementById('__next')?.setAttribute('dir', getTextDirection(value));
-
-    if (locale !== value) {
-      setLocale(value);
-    } else {
-      forceUpdate();
-    }
-  }
-
-  useEffect(() => {
-    if (!messages[locale]) {
-      saveLocale(locale);
-    }
+  const locale = store(s => s.locale) || DEFAULT_LOCALE; const [messages, setMessages] = useState<Record<string, any>>(cache);
+  useEffect(() => { let a = true; if (cache[locale] && Object.keys(cache[locale]).length) { setMessages({ ...cache }); return; }
+    fetch((process.env.basePath || '') + '/intl/messages/' + locale + '.json').then(r => r.ok ? r.json() : {}).then(d => { if (!a) return; cache[locale] = d || {}; setMessages({ ...cache }); }).catch(() => {}); return () => { a = false; };
   }, [locale]);
-
-  useEffect(() => {
-    const url = new URL(window?.location?.href);
-    const locale = url.searchParams.get('locale');
-
-    if (locale) {
-      saveLocale(locale);
-    }
-  }, []);
-
-  return { locale, saveLocale, messages, dir, dateLocale };
+  return { locale, saveLocale: setLocale, messages, dir: languages[locale]?.dir || 'ltr' };
 }
