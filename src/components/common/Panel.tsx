@@ -5,39 +5,43 @@ import {
   Heading,
   Icon,
   Row,
+  Text,
   Tooltip,
   TooltipTrigger,
 } from '@umami/react-zen';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useMessages } from '@/components/hooks';
 import { Maximize, X } from '@/components/icons';
 
 export interface PanelProps extends ColumnProps {
   title?: string;
+  description?: string;
   allowFullscreen?: boolean;
+  toolbar?: ReactNode;
 }
 
 const fullscreenStyles = {
   position: 'fixed',
-  width: '100%',
-  height: '100%',
+  width: '100vw',
+  height: '100vh',
   top: 0,
   left: 0,
   border: 'none',
   zIndex: 9999,
-  background: 'var(--background-color)',
 } as any;
 
-const panelStyles = {
-  background: 'var(--card-bg)',
-  borderColor: 'var(--card-border)',
-  boxShadow: 'var(--card-shadow)',
-  transition: 'border-color 0.15s ease',
-  borderRadius: 'var(--card-radius)',
-} as any;
-
-export function Panel({ title, allowFullscreen, style, children, ...props }: PanelProps) {
-  const { formatMessage, labels } = useMessages();
+export function Panel({
+  title,
+  description,
+  allowFullscreen,
+  toolbar,
+  style,
+  children,
+  height,
+  width,
+  ...props
+}: PanelProps) {
+  const { t, labels } = useMessages();
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const handleFullscreen = () => {
@@ -46,37 +50,38 @@ export function Panel({ title, allowFullscreen, style, children, ...props }: Pan
 
   return (
     <Column
-      paddingY={{ xs: '4', md: '6' }}
-      paddingX={{ xs: '3', md: '6' }}
+      paddingY="6"
+      paddingX={{ base: '3', md: '6' }}
       border
+      borderRadius
+      backgroundColor="surface"
       position="relative"
       gap
       {...props}
-      style={{
-        ...panelStyles,
-        ...style,
-        ...(isFullscreen ? fullscreenStyles : {}),
-      }}
+      style={{ ...style, ...(isFullscreen ? fullscreenStyles : { height, width }) }}
     >
-      {title && (
-        <Heading
-          style={{
-            fontSize: 'clamp(14px, 3vw, 16px)',
-            fontWeight: 600,
-            letterSpacing: '-0.01em',
-          }}
-        >
-          {title}
-        </Heading>
-      )}
-      {allowFullscreen && (
-        <Row justifyContent="flex-end" alignItems="center">
-          <TooltipTrigger delay={0} isDisabled={isFullscreen}>
-            <Button size="sm" variant="quiet" onPress={handleFullscreen}>
-              <Icon>{isFullscreen ? <X /> : <Maximize />}</Icon>
-            </Button>
-            <Tooltip>{formatMessage(labels.maximize)}</Tooltip>
-          </TooltipTrigger>
+      {title && <Heading>{title}</Heading>}
+      {description && <Text color="muted">{description}</Text>}
+      {(allowFullscreen || toolbar) && (
+        <Row justifyContent="flex-end" alignItems="center" gap>
+          {toolbar}
+          {allowFullscreen &&
+            (isFullscreen ? (
+              <Button size="sm" variant="quiet" onPress={handleFullscreen}>
+                <Icon>
+                  <X />
+                </Icon>
+              </Button>
+            ) : (
+              <TooltipTrigger delay={0}>
+                <Button size="sm" variant="quiet" onPress={handleFullscreen}>
+                  <Icon>
+                    <Maximize />
+                  </Icon>
+                </Button>
+                <Tooltip>{t(labels.maximize)}</Tooltip>
+              </TooltipTrigger>
+            ))}
         </Row>
       )}
       {children}

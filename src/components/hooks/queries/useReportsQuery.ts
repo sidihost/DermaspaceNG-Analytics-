@@ -1,1 +1,0 @@
-import { useApi } from '../useApi'; export function useReportsQuery({ websiteId, type }: any = {}, p?: any, o?: any) { const { get, useQuery } = useApi(); return useQuery<any>({ queryKey: ['reports', websiteId, type, p], queryFn: () => get(websiteId ? '/websites/' + websiteId + '/reports' : '/reports', { type, ...p }), ...o }); }

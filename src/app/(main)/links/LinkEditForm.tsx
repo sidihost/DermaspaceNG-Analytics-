@@ -1,22 +1,21 @@
 import {
   Button,
-  Column,
   Form,
   FormField,
   FormSubmitButton,
+  Grid,
   Icon,
-  Label,
   Loading,
   Row,
   TextField,
 } from '@umami/react-zen';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useConfig, useLinkQuery, useMessages } from '@/components/hooks';
 import { useUpdateQuery } from '@/components/hooks/queries/useUpdateQuery';
 import { RefreshCw } from '@/components/icons';
 import { LINKS_URL } from '@/lib/constants';
 import { getRandomChars } from '@/lib/generate';
-import { isValidUrl } from '@/lib/url';
+import { isValidLinkUrl } from '@/lib/url';
 
 const generateId = () => getRandomChars(9);
 
@@ -31,7 +30,7 @@ export function LinkEditForm({
   onSave?: () => void;
   onClose?: () => void;
 }) {
-  const { formatMessage, labels, messages, getErrorMessage } = useMessages();
+  const { t, labels, messages, getErrorMessage } = useMessages();
   const { mutateAsync, error, isPending, touch, toast } = useUpdateQuery(
     linkId ? `/links/${linkId}` : '/links',
     {
@@ -39,106 +38,106 @@ export function LinkEditForm({
       teamId,
     },
   );
-  const { linksUrl } = useConfig();
+  const config = useConfig();
+  const cloudMode = config?.cloudMode;
+  const linksUrl = config?.linksUrl;
   const hostUrl = linksUrl || LINKS_URL;
   const { data, isLoading } = useLinkQuery(linkId);
-  const [slug, setSlug] = useState(generateId());
+  const [defaultSlug] = useState(generateId());
 
   const handleSubmit = async (data: any) => {
     await mutateAsync(data, {
       onSuccess: async () => {
-        toast(formatMessage(messages.saved));
+        toast(t(messages.saved));
         touch('links');
+        touch(`link:${linkId}`);
         onSave?.();
         onClose?.();
       },
     });
   };
 
-  const handleSlug = () => {
-    const slug = generateId();
-
-    setSlug(slug);
-
-    return slug;
-  };
-
-  const checkUrl = (url: string) => {
-    if (!isValidUrl(url)) {
-      return formatMessage(labels.invalidUrl);
+  const checkUrl = (url: string, formValues: any) => {
+    if (!isValidLinkUrl(url, cloudMode) || url === `${hostUrl}/${formValues.slug}`) {
+      return t(labels.invalidUrl);
     }
     return true;
   };
-
-  useEffect(() => {
-    if (data) {
-      setSlug(data.slug);
-    }
-  }, [data]);
 
   if (linkId && isLoading) {
     return <Loading placement="absolute" />;
   }
 
   return (
-    <Form onSubmit={handleSubmit} error={getErrorMessage(error)} defaultValues={{ slug, ...data }}>
-      {({ setValue }) => {
+    <Form
+      onSubmit={handleSubmit}
+      error={getErrorMessage(error)}
+      defaultValues={{ slug: defaultSlug, ...data }}
+    >
+      {({ setValue, watch }) => {
+        const slug = watch('slug');
+
         return (
           <>
-            <FormField
-              label={formatMessage(labels.name)}
-              name="name"
-              rules={{ required: formatMessage(labels.required) }}
-            >
+            <FormField label={t(labels.name)} name="name" rules={{ required: t(labels.required) }}>
               <TextField autoComplete="off" autoFocus />
             </FormField>
 
             <FormField
-              label={formatMessage(labels.destinationUrl)}
+              label={t(labels.destinationUrl)}
               name="url"
-              rules={{ required: formatMessage(labels.required), validate: checkUrl }}
+              rules={{ required: t(labels.required), validate: checkUrl }}
             >
               <TextField placeholder="https://example.com" autoComplete="off" />
             </FormField>
 
-            <FormField
-              name="slug"
-              rules={{
-                required: formatMessage(labels.required),
-              }}
-              style={{ display: 'none' }}
-            >
-              <input type="hidden" />
-            </FormField>
-
-            <Column>
-              <Label>{formatMessage(labels.link)}</Label>
-              <Row alignItems="center" gap>
-                <TextField
-                  value={`${hostUrl}/${slug}`}
-                  autoComplete="off"
-                  isReadOnly
-                  allowCopy
-                  style={{ width: '100%' }}
-                />
+            {cloudMode ? (
+              <FormField
+                name="slug"
+                rules={{
+                  required: t(labels.required),
+                }}
+                style={{ display: 'none' }}
+              >
+                <input type="hidden" />
+              </FormField>
+            ) : (
+              <Grid columns="1fr auto" alignItems="end" gap>
+                <FormField
+                  name="slug"
+                  label={t(labels.slug)}
+                  rules={{
+                    required: t(labels.required),
+                  }}
+                >
+                  <TextField autoComplete="off" />
+                </FormField>
                 <Button
                   variant="quiet"
-                  onPress={() => setValue('slug', handleSlug(), { shouldDirty: true })}
+                  onPress={() => setValue('slug', generateId(), { shouldDirty: true })}
                 >
                   <Icon>
                     <RefreshCw />
                   </Icon>
                 </Button>
-              </Row>
-            </Column>
+              </Grid>
+            )}
+
+            <TextField
+              label={t(labels.link)}
+              value={`${hostUrl}/${slug}`}
+              autoComplete="off"
+              isReadOnly
+              allowCopy
+            />
 
             <Row justifyContent="flex-end" paddingTop="3" gap="3">
               {onClose && (
                 <Button isDisabled={isPending} onPress={onClose}>
-                  {formatMessage(labels.cancel)}
+                  {t(labels.cancel)}
                 </Button>
               )}
-              <FormSubmitButton>{formatMessage(labels.save)}</FormSubmitButton>
+              <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
             </Row>
           </>
         );

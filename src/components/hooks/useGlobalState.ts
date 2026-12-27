@@ -1,4 +1,13 @@
-'use client'; import { create } from 'zustand'; const gs = create<Record<string, any>>(() => ({}));
-export function useGlobalState<T = any>(k: string, d?: T): [T, (v: T | ((p: T) => T)) => void] {
-  const v = gs(s => k in s ? s[k] : d); return [v as T, x => gs.setState(s => ({ [k]: typeof x === 'function' ? (x as any)(s[k] ?? d) : x }))];
-}
+import { create } from 'zustand';
+
+const store = create(() => ({}));
+
+const useGlobalState = (key: string, value?: any) => {
+  if (value !== undefined && store.getState()[key] === undefined) {
+    store.setState({ [key]: value });
+  }
+
+  return [store(state => state[key]), (value: any) => store.setState({ [key]: value })];
+};
+
+export { useGlobalState };

@@ -1,1 +1,21 @@
-import { useApi } from '../useApi'; export function useWebsiteCohortQuery(w: string, s: string, o?: any) { const { get, useQuery } = useApi(); return useQuery<any>({ queryKey: ['websites:cohorts', w, s], queryFn: () => get('/websites/' + w + '/segments/' + s), enabled: !!(w && s), ...o }); }
+import { keepPreviousData } from '@tanstack/react-query';
+import type { ReactQueryOptions } from '@/lib/types';
+import { useApi } from '../useApi';
+import { useModified } from '../useModified';
+
+export function useWebsiteCohortQuery(
+  websiteId: string,
+  cohortId: string,
+  options?: ReactQueryOptions,
+) {
+  const { get, useQuery } = useApi();
+  const { modified } = useModified(`cohorts`);
+
+  return useQuery({
+    queryKey: ['website:cohorts', { websiteId, cohortId, modified }],
+    queryFn: () => get(`/websites/${websiteId}/segments/${cohortId}`),
+    enabled: !!(websiteId && cohortId),
+    placeholderData: keepPreviousData,
+    ...options,
+  });
+}

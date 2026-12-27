@@ -1,90 +1,46 @@
-import { Column, Grid, Label, Text } from '@umami/react-zen';
+import { Column, Label } from '@umami/react-zen';
 import { useLoginQuery, useMessages } from '@/components/hooks';
 import { DateRangeSetting } from './DateRangeSetting';
 import { LanguageSetting } from './LanguageSetting';
 import { ThemeSetting } from './ThemeSetting';
+import { TimeFormatSetting } from './TimeFormatSetting';
 import { TimezoneSetting } from './TimezoneSetting';
-
-// Setting item wrapper - clean flat design
-function SettingItem({
-  label,
-  description,
-  children,
-}: {
-  label: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Column gap="3" className="settings-card">
-      <Column gap="1">
-        <Label
-          style={{
-            fontSize: '14px',
-            fontWeight: 600,
-            color: 'var(--font-color)',
-          }}
-        >
-          {label}
-        </Label>
-        {description && (
-          <Text
-            size="1"
-            style={{
-              color: 'var(--font-color-muted)',
-              lineHeight: 1.5,
-            }}
-          >
-            {description}
-          </Text>
-        )}
-      </Column>
-      {children}
-    </Column>
-  );
-}
+import { VersionSetting } from './VersionSetting';
 
 export function PreferenceSettings() {
   const { user } = useLoginQuery();
-  const { formatMessage, labels } = useMessages();
+  const { t, labels } = useMessages();
 
   if (!user) {
     return null;
   }
 
   return (
-    <Grid
-      columns={{ xs: '1fr', md: 'repeat(2, 1fr)' }}
-      gap={{ xs: '3', md: '4' }}
-      style={{ width: '100%', maxWidth: '800px' }}
-    >
-      <SettingItem
-        label={formatMessage(labels.defaultDateRange)}
-        description="Set the default date range for your analytics dashboard"
-      >
+    <Column gap="6">
+      <Column gap="2">
+        <Label>{t(labels.defaultDateRange)}</Label>
         <DateRangeSetting />
-      </SettingItem>
-
-      <SettingItem
-        label={formatMessage(labels.timezone)}
-        description="Choose your timezone for accurate data display"
-      >
+      </Column>
+      <Column gap="2">
+        <Label>{t(labels.timezone)}</Label>
         <TimezoneSetting />
-      </SettingItem>
-
-      <SettingItem
-        label={formatMessage(labels.language)}
-        description="Select your preferred language"
-      >
+      </Column>
+      <Column gap="2">
+        <Label>{t(labels.timeFormat)}</Label>
+        <TimeFormatSetting />
+      </Column>
+      <Column gap="2">
+        <Label>{t(labels.language)}</Label>
         <LanguageSetting />
-      </SettingItem>
-
-      <SettingItem
-        label={formatMessage(labels.theme)}
-        description="Choose between light and dark mode"
-      >
+      </Column>
+      <Column gap="2">
+        <Label>{t(labels.theme)}</Label>
         <ThemeSetting />
-      </SettingItem>
-    </Grid>
+      </Column>
+      <Column gap="2">
+        <Label>{t(labels.version)}</Label>
+        <VersionSetting />
+      </Column>
+    </Column>
   );
 }

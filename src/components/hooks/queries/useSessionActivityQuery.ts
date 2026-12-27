@@ -1,1 +1,23 @@
-import { useApi } from '../useApi'; import { useDateParameters } from '../useDateParameters'; export function useSessionActivityQuery(w: string, s: string, o?: any) { const { get, useQuery } = useApi(); const { startAt, endAt } = useDateParameters(); return useQuery<any>({ queryKey: ['sessions:activity', w, s, startAt, endAt], queryFn: () => get('/websites/' + w + '/sessions/' + s + '/activity', { startAt, endAt }), enabled: !!(w && s), ...o }); }
+import { useApi } from '../useApi';
+
+export function useSessionActivityQuery(
+  websiteId: string,
+  sessionId: string,
+  startDate: Date,
+  endDate: Date,
+  distinctId?: string,
+) {
+  const { get, useQuery } = useApi();
+
+  return useQuery({
+    queryKey: ['session:activity', { websiteId, sessionId, startDate, endDate, distinctId }],
+    queryFn: () => {
+      return get(`/websites/${websiteId}/sessions/${sessionId}/activity`, {
+        startAt: +new Date(startDate),
+        endAt: +new Date(endDate),
+        ...(distinctId && { distinctId }),
+      });
+    },
+    enabled: Boolean(websiteId && sessionId && startDate && endDate),
+  });
+}

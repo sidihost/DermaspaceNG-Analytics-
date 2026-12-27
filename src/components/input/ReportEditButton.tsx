@@ -1,1 +1,0 @@
-'use client'; import { Edit } from '@/components/icons'; import { DialogButton } from './DialogButton'; export function ReportEditButton({ children, ...props }: any) { return (<DialogButton icon={<Edit size={16} />} variant="quiet" {...props}>{children}</DialogButton>); }

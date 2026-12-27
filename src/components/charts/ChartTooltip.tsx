@@ -11,27 +11,27 @@ export function ChartTooltip({
   value?: ReactNode;
 }) {
   return (
-    <FloatingTooltip>
+    <FloatingTooltip style={{ backgroundColor: 'transparent', padding: 0 }}>
       <Column
-        gap="2"
+        gap="3"
+        padding="4"
+        borderRadius="md"
         style={{
-          padding: '10px 14px',
-          borderRadius: '8px',
-          background: 'var(--card-bg)',
-          border: '1px solid var(--card-border)',
-          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+          backgroundColor: 'rgba(0,0,0,0.8)',
+          borderRadius: '5.25px',
+          color: 'white',
+          gap: '10.5px',
+          padding: '14px',
         }}
       >
         {title && (
-          <Row alignItems="center">
-            <Text size="1" style={{ color: 'var(--font-color-muted)', fontWeight: 500 }}>
-              {title}
-            </Text>
-          </Row>
+          <Text size="sm" style={{ fontSize: '12.25px', lineHeight: '17.5px' }}>
+            {title}
+          </Text>
         )}
         <Row alignItems="center">
           <StatusLight color={color}>
-            <Text size="2" weight="bold">
+            <Text size="sm" style={{ fontSize: '12.25px', lineHeight: '17.5px' }}>
               {value}
             </Text>
           </StatusLight>

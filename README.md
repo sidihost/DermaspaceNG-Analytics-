@@ -25,7 +25,7 @@ DermaspaceNG Analytics is your dedicated analytics dashboard for tracking and an
 
 ### Requirements
 
-- A server with Node.js version 18.18+.
+- A server with Node.js version 20.9+.
 - A PostgreSQL database version v12.14+.
 
 ### Get the source code and install packages
@@ -56,7 +56,7 @@ postgresql://username:mypassword@localhost:5432/mydb
 pnpm run build
 ```
 
-The build step will create tables in your database if you are installing for the first time. It will also create a login user with username **Dermaadmin** and password **Derma2025@@**.
+The build step will create tables in your database if you are installing for the first time. It will also create a default login user. Change its password straight after the first sign-in, and never write the password in this repository.
 
 ### Start the Application
 
@@ -117,3 +117,11 @@ docker compose up --force-recreate -d
 [license-url]: https://github.com/sidihost/DermaspaceNG-Analytics-/blob/master/LICENSE
 [github-shield]: https://img.shields.io/badge/GitHub--blue?style=social&logo=github
 [github-url]: https://github.com/sidihost/DermaspaceNG-Analytics-
+
+---
+
+## Umami version and branding
+
+This project is [Umami](https://github.com/umami-software/umami) v3.5.1 with DermaspaceNG branding. Branding lives in `src/lib/brand.ts`, `src/components/common/BrandLogo.tsx`, `src/app/global.css` and the image files in `public/`, so later Umami releases can be merged without rebuilding the design.
+
+Preview deployments skip database migrations. Production builds apply them after the app has compiled.

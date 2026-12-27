@@ -1,1 +1,45 @@
-'use client'; import { Row, Text } from '@umami/react-zen'; import { useApi } from '@/components/hooks'; export function ActiveUsers({ websiteId, value }: any) { const { get, useQuery } = useApi(); const { data } = useQuery<any>({ queryKey: ['websites:active', websiteId], queryFn: () => get('/websites/' + websiteId + '/active'), enabled: !!websiteId && value === undefined, refetchInterval: 60000 }); const count = value ?? data?.visitors ?? 0; return (<Row alignItems="center" gap="2"><span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: count > 0 ? '#4b9b4b' : '#9ca3af', display: 'inline-block' }} /><Text size="2" color="muted">{count} online</Text></Row>); }
+import { StatusLight, Text } from '@umami/react-zen';
+import { useMemo } from 'react';
+import Link from '@/components/common/Link';
+import { useActiveUsersQuery, useMessages } from '@/components/hooks';
+
+export function ActiveUsers({
+  websiteId,
+  value,
+  refetchInterval = 60000,
+  allowLink = true,
+}: {
+  websiteId: string;
+  value?: number;
+  refetchInterval?: number;
+  allowLink?: boolean;
+}) {
+  const { t, labels } = useMessages();
+  const { data } = useActiveUsersQuery(websiteId, { refetchInterval });
+
+  const count = useMemo(() => {
+    if (websiteId) {
+      return data?.visitors || 0;
+    }
+
+    return value !== undefined ? value : 0;
+  }, [data, value, websiteId]);
+
+  if (count === 0) {
+    return null;
+  }
+
+  const content = (
+    <StatusLight variant="success">
+      <Text size="sm" weight="medium">
+        {count} {t(labels.online)}
+      </Text>
+    </StatusLight>
+  );
+
+  if (!allowLink) {
+    return content;
+  }
+
+  return <Link href={`/websites/${websiteId}/realtime`}>{content}</Link>;
+}

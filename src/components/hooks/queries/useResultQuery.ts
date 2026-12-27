@@ -1,1 +1,0 @@
-import { useApi } from '../useApi'; export function useResultQuery<T = any>(t: string, b?: any, o?: any) { const { post, useQuery } = useApi(); return useQuery<T>({ queryKey: ['result', t, b], queryFn: () => post('/reports/' + t, b), enabled: !!(t && b), ...o }); }
