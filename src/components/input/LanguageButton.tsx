@@ -1,1 +1,21 @@
-'use client'; import { Button, Menu, MenuItem, MenuTrigger, Popover } from '@umami/react-zen'; import { useLocale } from '@/components/hooks'; import { Globe } from '@/components/icons'; import { languages } from '@/lib/lang'; export function LanguageButton({ icon }: any) { const { locale, saveLocale } = useLocale(); return (<MenuTrigger><Button variant="quiet" aria-label="Language">{icon || <Globe size={18} />}</Button><Popover><Menu selectionMode="single" selectedKeys={[locale]} onAction={k => saveLocale(String(k))} style={{ maxHeight: 300, overflowY: 'auto' }}>{Object.entries(languages).map(([c, { label }]) => (<MenuItem key={c} id={c}>{label}</MenuItem>))}</Menu></Popover></MenuTrigger>); }
+import { Button, Icon, MenuTrigger, Popover } from '@umami/react-zen';
+import { useMessages } from '@/components/hooks';
+import { Globe } from '@/components/icons';
+import { LanguageMenu } from '@/components/input/LanguageMenu';
+
+export function LanguageButton() {
+  const { t, labels } = useMessages();
+
+  return (
+    <MenuTrigger>
+      <Button variant="quiet" aria-label={t(labels.language)}>
+        <Icon>
+          <Globe />
+        </Icon>
+      </Button>
+      <Popover side="top" align="start">
+        <LanguageMenu />
+      </Popover>
+    </MenuTrigger>
+  );
+}

@@ -1,1 +1,0 @@
-export type AttributionParameters = any; export const getAttribution = async (_w: string, _p?: any) => ({ referrer: [], paidAds: [], utm_source: [], utm_medium: [], utm_campaign: [], utm_term: [], utm_content: [], total: { pageviews: 0, visitors: 0, visits: 0 } });

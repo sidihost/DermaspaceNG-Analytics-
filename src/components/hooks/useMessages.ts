@@ -1,7 +1,25 @@
-'use client'; import { useIntl } from 'react-intl'; import { labels, messages } from '@/components/messages';
+import { useTranslations } from 'next-intl';
+import { labels, messages } from '@/components/messages';
+import type { ApiError } from '@/lib/types';
+
 export function useMessages() {
-  const intl = useIntl();
-  const formatMessage = (d: any, v?: any) => !d ? '' : typeof d === 'string' ? d : (() => { try { return intl.formatMessage(d, v); } catch { return d.defaultMessage || d.id || ''; } })();
-  const getErrorMessage = (e: any) => !e ? undefined : typeof e === 'string' ? e : e.code === 'incorrect-username-password' ? 'Incorrect username and/or password.' : e?.message || 'An error occurred.';
-  return { formatMessage, labels, messages, getErrorMessage, FormattedMessage: intl.formatMessage };
+  const t = useTranslations();
+
+  const getMessage = (id: string) => t(`message.${id}`);
+
+  const getErrorMessage = (error: string | Error | undefined) => {
+    if (!error) {
+      return undefined;
+    }
+
+    if (typeof error === 'string') {
+      return error;
+    }
+
+    const code = (error as ApiError)?.code;
+
+    return code ? getMessage(code) : error?.message || 'Unknown error';
+  };
+
+  return { t, messages, labels, getMessage, getErrorMessage };
 }

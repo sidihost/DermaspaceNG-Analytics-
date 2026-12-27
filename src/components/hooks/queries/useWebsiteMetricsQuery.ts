@@ -1,1 +1,43 @@
-import { useApi } from '../useApi'; import { useDateParameters } from '../useDateParameters'; import { useFilterParameters } from '../useFilterParameters'; export function useWebsiteMetricsQuery(w: string, p?: any, o?: any) { const { get, useQuery } = useApi(); const { startAt, endAt, unit, timezone } = useDateParameters(); const f = useFilterParameters(); return useQuery<any>({ queryKey: ['websites:metrics', w, startAt, endAt, unit, timezone, f, p], queryFn: () => get('/websites/' + w + '/metrics', { startAt, endAt, unit, timezone, ...f, ...p }), enabled: !!w, ...o }); }
+import { keepPreviousData } from '@tanstack/react-query';
+import type { ReactQueryOptions } from '@/lib/types';
+import { useApi } from '../useApi';
+import { useDateParameters } from '../useDateParameters';
+import { useFilterParameters } from '../useFilterParameters';
+
+export type WebsiteMetricsData = {
+  x: string;
+  y: number;
+}[];
+
+export function useWebsiteMetricsQuery(
+  websiteId: string,
+  params: { type: string; limit?: number; search?: string },
+  options?: ReactQueryOptions<WebsiteMetricsData>,
+) {
+  const { get, useQuery } = useApi();
+  const { startAt, endAt } = useDateParameters();
+  const filters = useFilterParameters();
+
+  return useQuery<WebsiteMetricsData>({
+    queryKey: [
+      'websites:metrics',
+      {
+        websiteId,
+        startAt,
+        endAt,
+        ...filters,
+        ...params,
+      },
+    ],
+    queryFn: async () =>
+      get(`/websites/${websiteId}/metrics`, {
+        startAt,
+        endAt,
+        ...filters,
+        ...params,
+      }),
+    enabled: !!websiteId,
+    placeholderData: keepPreviousData,
+    ...options,
+  });
+}

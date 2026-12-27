@@ -1,32 +1,42 @@
 'use client';
-import { Column } from '@umami/react-zen';
+import { Column, Loading } from '@umami/react-zen';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { useLoginQuery } from '@/components/hooks';
 import { LoginForm } from './LoginForm';
+import { PropsWithChildren } from 'react';
 
-export function LoginPage() {
+export function LoginPageWrapper({ children }: PropsWithChildren) {
+  const { user, isLoading } = useLoginQuery();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (user) {
+      router.replace('/');
+    }
+  }, [user, router]);
+
+  if (isLoading || user) {
+    return <Loading placement="absolute" />;
+  }
+
   return (
     <Column
       alignItems="center"
-      justifyContent="center"
+      justifyContent="flex-start"
       height="100vh"
-      style={{
-        background: 'linear-gradient(135deg, #f8f6fa 0%, #ede8f3 50%, #e3daea 100%)',
-        position: 'relative',
-      }}
+      backgroundColor="surface-raised"
+      style={{ paddingTop: '15vh' }}
     >
-      <Column
-        style={{
-          backgroundColor: 'white',
-          borderRadius: 16,
-          boxShadow: '0 8px 32px rgba(107, 45, 139, 0.12), 0 2px 8px rgba(107, 45, 139, 0.08)',
-          padding: 'clamp(24px, 5vw, 48px) clamp(20px, 4vw, 40px)',
-          width: 'calc(100% - 32px)',
-          maxWidth: 440,
-          margin: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <LoginForm />
-      </Column>
+      {children}
     </Column>
+  );
+}
+
+export function LoginPage() {
+  return (
+    <LoginPageWrapper>
+      <LoginForm />
+    </LoginPageWrapper>
   );
 }

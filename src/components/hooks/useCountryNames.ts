@@ -1,3 +1,32 @@
-'use client'; import { useEffect, useState } from 'react';
-const FB: Record<string, string> = { NG: 'Nigeria', US: 'United States', GB: 'United Kingdom', CA: 'Canada', GH: 'Ghana', ZA: 'South Africa' };
-export function useCountryNames(l = 'en-US') { const [countryNames, set] = useState(FB); useEffect(() => { fetch((process.env.basePath || '') + '/intl/country/' + l + '.json').then(r => r.ok ? r.json() : FB).then(d => set({ ...FB, ...d })).catch(() => {}); }, [l]); return { countryNames }; }
+import { useEffect, useState } from 'react';
+import { httpGet } from '@/lib/fetch';
+import enUS from '../../../public/intl/country/en-US.json';
+
+const countryNames = {
+  'en-US': enUS,
+};
+
+export function useCountryNames(locale: string) {
+  const [list, setList] = useState(countryNames[locale] || enUS);
+
+  async function loadData(locale: string) {
+    const { data } = await httpGet(`${process.env.basePath || ''}/intl/country/${locale}.json`);
+
+    if (data) {
+      countryNames[locale] = data;
+      setList(countryNames[locale]);
+    } else {
+      setList(enUS);
+    }
+  }
+
+  useEffect(() => {
+    if (!countryNames[locale]) {
+      loadData(locale);
+    } else {
+      setList(countryNames[locale]);
+    }
+  }, [locale]);
+
+  return { countryNames: list };
+}

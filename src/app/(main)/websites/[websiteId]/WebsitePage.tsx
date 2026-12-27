@@ -1,37 +1,58 @@
 'use client';
-import { Column } from '@umami/react-zen';
+import { Column, Row } from '@umami/react-zen';
+import { useState } from 'react';
 import { ExpandedViewModal } from '@/app/(main)/websites/[websiteId]/ExpandedViewModal';
+import { Panel } from '@/components/common/Panel';
+import { DialogButton } from '@/components/input/DialogButton';
+import { UnitFilter } from '@/components/input/UnitFilter';
+import type { AnnotationRange } from '@/lib/annotations';
+import { AnnotationsButton } from './annotations/AnnotationsButton';
+import { AnnotationsModal } from './annotations/AnnotationsModal';
 import { WebsiteChart } from './WebsiteChart';
 import { WebsiteControls } from './WebsiteControls';
 import { WebsiteMetricsBar } from './WebsiteMetricsBar';
 import { WebsitePanels } from './WebsitePanels';
 
 export function WebsitePage({ websiteId }: { websiteId: string }) {
+  const [annotationRange, setAnnotationRange] = useState<AnnotationRange | null>(null);
+
   return (
-    <Column
-      gap="4"
-      style={{
-        paddingBottom: 'clamp(16px, 4vw, 32px)',
-      }}
-    >
-      <WebsiteControls websiteId={websiteId} />
-
-      {/* Metrics Cards Section */}
-      <section style={{ marginTop: '8px' }}>
-        <WebsiteMetricsBar websiteId={websiteId} showChange={true} />
-      </section>
-
-      {/* Chart Section */}
-      <section style={{ marginTop: '8px' }}>
-        <WebsiteChart websiteId={websiteId} />
-      </section>
-
-      {/* Panels Section */}
-      <section style={{ marginTop: '8px' }}>
-        <WebsitePanels websiteId={websiteId} />
-      </section>
-
+    <Column gap>
+      <WebsiteControls websiteId={websiteId} allowBounceFilter={true} />
+      <WebsiteMetricsBar websiteId={websiteId} showChange={true} />
+      <Panel minHeight="520px">
+        <Row justifyContent="end">
+          <UnitFilter />
+        </Row>
+        <WebsiteChart
+          websiteId={websiteId}
+          showAnnotations
+          allowBarDrill
+          onAnnotationMoreClick={setAnnotationRange}
+          legendActions={<AnnotationsButton websiteId={websiteId} />}
+        />
+      </Panel>
+      <WebsitePanels websiteId={websiteId} />
       <ExpandedViewModal websiteId={websiteId} />
+      <DialogButton
+        isOpen={!!annotationRange}
+        onOpenChange={isOpen => !isOpen && setAnnotationRange(null)}
+        title={null}
+        width="800px"
+      >
+        {({ close }) =>
+          annotationRange && (
+            <AnnotationsModal
+              websiteId={websiteId}
+              range={annotationRange}
+              onClose={() => {
+                close();
+                setAnnotationRange(null);
+              }}
+            />
+          )
+        }
+      </DialogButton>
     </Column>
   );
 }

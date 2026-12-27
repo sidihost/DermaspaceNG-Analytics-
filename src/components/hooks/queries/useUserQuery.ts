@@ -1,1 +1,17 @@
-import { useApi } from '../useApi'; export function useUserQuery(id: string, o?: any) { const { get, useQuery } = useApi(); return useQuery<any>({ queryKey: ['users', id], queryFn: () => get('/users/' + id), enabled: !!id, ...o }); }
+import { keepPreviousData } from '@tanstack/react-query';
+import type { ReactQueryOptions } from '@/lib/types';
+import { useApi } from '../useApi';
+import { useModified } from '../useModified';
+
+export function useUserQuery(userId: string, options?: ReactQueryOptions) {
+  const { get, useQuery } = useApi();
+  const { modified } = useModified(`user:${userId}`);
+
+  return useQuery({
+    queryKey: ['users', { userId, modified }],
+    queryFn: () => get(`/users/${userId}`),
+    enabled: !!userId,
+    placeholderData: keepPreviousData,
+    ...options,
+  });
+}

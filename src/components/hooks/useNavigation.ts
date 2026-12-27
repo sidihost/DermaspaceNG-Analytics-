@@ -1,9 +1,55 @@
-'use client'; import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation'; import { useCallback, useMemo } from 'react'; import { buildUrl } from '@/lib/url';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useMemo } from 'react';
+import { buildPath } from '@/lib/url';
+
 export function useNavigation() {
-  const router = useRouter(); const pathname = usePathname() || '/'; const searchParams = useSearchParams(); const params = useParams() as Record<string, string>;
-  const teamId = params?.teamId || pathname.match(/\/teams\/([^/]+)/)?.[1] || null; const websiteId = params?.websiteId || null;
-  const query = useMemo(() => { const o: Record<string, string> = {}; searchParams?.forEach((v, k) => { o[k] = v; }); return o; }, [searchParams]);
-  const updateParams = useCallback((np: Record<string, any>) => { const m: any = { ...query, ...np }; Object.keys(m).forEach(k => { if (m[k] === undefined || m[k] === null || m[k] === '') delete m[k]; }); return buildUrl(pathname, m); }, [pathname, query]);
-  const renderUrl = useCallback((p: string, qp: Record<string, any> | false = {}) => { const full = (teamId && !p.startsWith('/teams/') && !p.startsWith('/admin') ? '/teams/' + teamId : '') + p; return qp === false ? full : buildUrl(full, { ...query, ...qp }); }, [teamId, query]);
-  return { router, pathname, searchParams, query, params, teamId, websiteId, updateParams, renderUrl };
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [, teamId] = pathname.match(/\/teams\/([a-f0-9-]+)/) || [];
+  const [, websiteId] = pathname.match(/\/websites\/([a-f0-9-]+)/) || [];
+  const [, linkId] = pathname.match(/\/links\/([a-f0-9-]+)/) || [];
+  const [, pixelId] = pathname.match(/\/pixels\/([a-f0-9-]+)/) || [];
+  const [, boardId] = pathname.match(/\/boards\/([a-f0-9-]+)/) || [];
+  const searchParamsString = searchParams.toString();
+  const queryParams = useMemo(() => Object.fromEntries(searchParams), [searchParamsString]);
+
+  const updateParams = useCallback(
+    (params?: Record<string, string | number>) => {
+      return buildPath(pathname, { ...queryParams, ...params });
+    },
+    [pathname, queryParams],
+  );
+
+  const replaceParams = useCallback(
+    (params?: Record<string, string | number>) => {
+      return buildPath(pathname, params);
+    },
+    [pathname],
+  );
+
+  const renderUrl = useCallback(
+    (path: string, params?: Record<string, string | number> | false) => {
+      return buildPath(
+        teamId ? `/teams/${teamId}${path}` : path,
+        params === false ? {} : { ...queryParams, ...params },
+      );
+    },
+    [teamId, queryParams],
+  );
+
+  return {
+    router,
+    pathname,
+    searchParams,
+    query: queryParams,
+    teamId,
+    websiteId,
+    linkId,
+    pixelId,
+    boardId,
+    updateParams,
+    replaceParams,
+    renderUrl,
+  };
 }

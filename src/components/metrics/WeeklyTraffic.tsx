@@ -1,1 +1,134 @@
-'use client'; import { Column, Grid, Text } from '@umami/react-zen'; import { useWeeklyTrafficQuery } from '@/components/hooks'; const D = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; export function WeeklyTraffic({ websiteId }: any) { const { data } = useWeeklyTrafficQuery(websiteId); const m: number[][] = Array.isArray(data) ? data : []; const max = Math.max(1, ...m.flat()); return (<Column gap="2" width="100%">{D.map((d, di) => (<Grid key={d} columns="40px repeat(24, 1fr)" gap="1" alignItems="center"><Text size="1" color="muted">{d}</Text>{Array.from({ length: 24 }, (_, hi) => { const v = m?.[di]?.[hi] || 0; const a = v ? 0.15 + (v / max) * 0.85 : 0.05; return <div key={hi} style={{ height: 16, borderRadius: 3, backgroundColor: 'rgba(107,45,139,' + a.toFixed(2) + ')' }} />; })}</Grid>))}</Column>); }
+import { Box, Grid, Row, Text, Tooltip, TooltipTrigger } from '@umami/react-zen';
+import { addHours, format, startOfDay } from 'date-fns';
+import { Fragment } from 'react';
+import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { useLocale, useMessages, useWeeklyTrafficQuery } from '@/components/hooks';
+import { TIME_FORMATS } from '@/lib/constants';
+import { getDayOfWeekAsDate } from '@/lib/date';
+import { formatLongNumber } from '@/lib/format';
+
+export function WeeklyTraffic({ websiteId }: { websiteId: string }) {
+  const { data, isLoading, error } = useWeeklyTrafficQuery(websiteId);
+  const { dateLocale, timeFormat } = useLocale();
+  const { labels, t } = useMessages();
+  const { weekStartsOn } = dateLocale.options;
+  const daysOfWeek = Array(7)
+    .fill(weekStartsOn)
+    .map((d, i) => (d + i) % 7);
+
+  const [, max = 1] = data
+    ? data.reduce((arr: number[], hours: number[], index: number) => {
+        const min = Math.min(...hours);
+        const max = Math.max(...hours);
+
+        if (index === 0) {
+          return [min, max];
+        }
+
+        if (min < arr[0]) {
+          arr[0] = min;
+        }
+
+        if (max > arr[1]) {
+          arr[1] = max;
+        }
+
+        return arr;
+      }, [])
+    : [];
+
+  return (
+    <LoadingPanel data={data} isLoading={isLoading} error={error}>
+      <Grid columns="repeat(8, 1fr)" gap>
+        {data && (
+          <>
+            <Row>&nbsp;</Row>
+            {daysOfWeek.map((index: number) => (
+              <Row key={index} alignItems="center" justifyContent="center">
+                <Text weight="bold" align="center">
+                  {format(getDayOfWeekAsDate(index), 'EEE', { locale: dateLocale })}
+                </Text>
+              </Row>
+            ))}
+            <Grid rows="repeat(24, 16px)" gap="1">
+              {Array(24)
+                .fill(null)
+                .map((_, i) => {
+                  const label = format(
+                    addHours(startOfDay(new Date()), i),
+                    timeFormat === TIME_FORMATS.h24 ? 'H' : 'haaa',
+                    { locale: dateLocale },
+                  );
+                  return (
+                    <Row key={i} justifyContent="flex-end">
+                      <Text color="muted" size="sm">
+                        {label}
+                      </Text>
+                    </Row>
+                  );
+                })}
+            </Grid>
+            {daysOfWeek.map((index: number) => {
+              const day = data[index];
+              return (
+                <Grid
+                  rows="repeat(24, 16px)"
+                  justifyContent="center"
+                  alignItems="center"
+                  key={index}
+                  gap="1"
+                >
+                  {day?.map((count: number, j) => {
+                    const pct = max ? count / max : 0;
+                    const cell = (
+                      <Row
+                        tabIndex={0}
+                        alignItems="center"
+                        justifyContent="center"
+                        backgroundColor="surface-raised"
+                        width="16px"
+                        height="16px"
+                        borderRadius="full"
+                        style={{ margin: '0 auto' }}
+                        role="button"
+                      >
+                        <Row
+                          backgroundColor="primary"
+                          width="16px"
+                          height="16px"
+                          borderRadius="full"
+                          style={{ opacity: pct, transform: `scale(${pct})` }}
+                        />
+                      </Row>
+                    );
+
+                    if (count <= 0) {
+                      return <Fragment key={j}>{cell}</Fragment>;
+                    }
+
+                    return (
+                      <TooltipTrigger key={j} delay={0}>
+                        {cell}
+                        <Tooltip placement="right" className="bg-transparent p-0">
+                          <Box
+                            padding
+                            borderRadius="md"
+                            style={{ backgroundColor: 'rgba(0,0,0,0.8)', color: 'white' }}
+                          >
+                            <Text size="sm">
+                              {`${t(labels.visitors)}: ${formatLongNumber(count)}`}
+                            </Text>
+                          </Box>
+                        </Tooltip>
+                      </TooltipTrigger>
+                    );
+                  })}
+                </Grid>
+              );
+            })}
+          </>
+        )}
+      </Grid>
+    </LoadingPanel>
+  );
+}

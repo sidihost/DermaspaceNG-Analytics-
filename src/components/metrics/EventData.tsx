@@ -1,1 +1,23 @@
-'use client'; import { Column, Row, Text } from '@umami/react-zen'; import { useEventDataQuery } from '@/components/hooks'; export function EventData({ websiteId, eventId }: any) { const { data } = useEventDataQuery(websiteId, eventId); return (<Column gap="2">{(Array.isArray(data) ? data : []).map((r: any, i: number) => (<Row key={i} justifyContent="space-between" gap="4"><Text weight="bold" size="2">{r.dataKey}</Text><Text size="2" color="muted">{String(r.stringValue ?? r.numberValue ?? r.dateValue ?? '')}</Text></Row>))}</Column>); }
+import { Column, Grid, Label, Text } from '@umami/react-zen';
+import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { useEventDataQuery } from '@/components/hooks';
+import { getDisplayValue } from '@/lib/data';
+
+export function EventData({ websiteId, eventId }: { websiteId: string; eventId: string }) {
+  const { data, isLoading, error } = useEventDataQuery(websiteId, eventId);
+
+  return (
+    <LoadingPanel isLoading={isLoading} error={error}>
+      <Grid columns="1fr 1fr" gap="5">
+        {data?.map(row => {
+          return (
+            <Column key={row.dataKey}>
+              <Label>{row.dataKey}</Label>
+              <Text>{getDisplayValue(row)}</Text>
+            </Column>
+          );
+        })}
+      </Grid>
+    </LoadingPanel>
+  );
+}

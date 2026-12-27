@@ -7,7 +7,7 @@ const timezones = Intl.supportedValuesOf('timeZone');
 
 export function TimezoneSetting() {
   const [search, setSearch] = useState('');
-  const { formatMessage, labels } = useMessages();
+  const { t, labels } = useMessages();
   const { timezone, saveTimezone } = useTimezone();
   const items = search
     ? timezones.filter(n => n.toLowerCase().includes(search.toLowerCase()))
@@ -22,18 +22,15 @@ export function TimezoneSetting() {
   };
 
   return (
-    <Row gap="2" wrap="wrap" style={{ width: '100%' }}>
+    <Row gap>
       <Select
         value={timezone}
         onChange={(value: any) => saveTimezone(value)}
         allowSearch={true}
         onSearch={setSearch}
         onOpenChange={handleOpen}
-        listProps={{ style: { maxHeight: 300 } }}
-        style={{
-          flex: '1 1 200px',
-          minWidth: '150px',
-        }}
+        maxHeight={480}
+        buttonProps={{ style: { minWidth: '250px' } }}
       >
         {items.map((item: any) => (
           <ListItem key={item} id={item}>
@@ -42,15 +39,7 @@ export function TimezoneSetting() {
         ))}
         {!items.length && <ListItem></ListItem>}
       </Select>
-      <Button
-        onPress={handleReset}
-        style={{
-          borderRadius: '10px',
-          padding: '10px 16px',
-        }}
-      >
-        {formatMessage(labels.reset)}
-      </Button>
+      <Button onPress={handleReset}>{t(labels.reset)}</Button>
     </Row>
   );
 }

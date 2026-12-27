@@ -1,14 +1,93 @@
+import { colord } from 'colord';
+import { THEME_COLORS } from '@/lib/constants';
 
-export function getThemeColors(theme: string = 'light') {
-  const isDark = theme === 'dark';
+export function hex6(str: string) {
+  let h = 0x811c9dc5; // FNV-1a 32-bit offset
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = (h >>> 0) * 0x01000193; // FNV prime
+  }
+  // use lower 24 bits; pad to 6 hex chars
+  return ((h >>> 0) & 0xffffff).toString(16).padStart(6, '0');
+}
+
+export const pick = (num: number, arr: any[]) => {
+  return arr[num % arr.length];
+};
+
+export function clamp(num: number, min: number, max: number) {
+  return num < min ? min : num > max ? max : num;
+}
+
+export function hex2RGB(color: string, min: number = 0, max: number = 255) {
+  const c = color.replace(/^#/, '');
+  const diff = max - min;
+
+  const normalize = (num: number) => {
+    return Math.floor((num / 255) * diff + min);
+  };
+
+  const r = normalize(parseInt(c.substring(0, 2), 16));
+  const g = normalize(parseInt(c.substring(2, 4), 16));
+  const b = normalize(parseInt(c.substring(4, 6), 16));
+
+  return { r, g, b };
+}
+
+export function rgb2Hex(r: number, g: number, b: number, prefix = '') {
+  const toHex = (n: number) => n.toString(16).padStart(2, '0');
+
+  return `${prefix}${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+export function getPastel(color: string, factor: number = 0.5, prefix = '') {
+  let { r, g, b } = hex2RGB(color);
+
+  r = Math.floor((r + 255 * factor) / (1 + factor));
+  g = Math.floor((g + 255 * factor) / (1 + factor));
+  b = Math.floor((b + 255 * factor) / (1 + factor));
+
+  return rgb2Hex(r, g, b, prefix);
+}
+
+export function getColor(seed: string, min: number = 0, max: number = 255) {
+  const color = hex6(seed);
+  const { r, g, b } = hex2RGB(color, min, max);
+
+  return rgb2Hex(r, g, b);
+}
+
+export function getThemeColors(theme: string) {
+  const { primary, text, line, fill } = THEME_COLORS[theme];
+  const primaryColor = colord(THEME_COLORS[theme].primary);
+
   return {
-    theme: { primary: isDark ? '#a864cc' : '#6b2d8b', gray50: isDark ? '#18181b' : '#f9fafb', gray75: isDark ? '#202024' : '#f3f4f6', gray100: isDark ? '#27272a' : '#e5e7eb', gray200: isDark ? '#3f3f46' : '#d1d5db', gray300: isDark ? '#52525b' : '#9ca3af', gray400: isDark ? '#71717a' : '#6b7280', gray500: isDark ? '#a1a1aa' : '#6b7280', gray600: isDark ? '#d4d4d8' : '#4b5563', gray700: isDark ? '#e4e4e7' : '#374151', gray800: isDark ? '#f4f4f5' : '#1f2937', gray900: isDark ? '#fafafa' : '#111827' },
-    chart: {
-      text: isDark ? '#a1a1aa' : '#6b7280',
-      line: isDark ? '#2f2f35' : '#e5e7eb',
-      views: { hoverBackgroundColor: isDark ? 'rgba(168, 100, 204, 0.7)' : 'rgba(107, 45, 139, 0.7)', backgroundColor: isDark ? 'rgba(168, 100, 204, 0.45)' : 'rgba(107, 45, 139, 0.4)', borderColor: isDark ? '#a864cc' : '#6b2d8b', hoverBorderColor: isDark ? '#b87dd6' : '#582473' },
-      visitors: { hoverBackgroundColor: 'rgba(38, 128, 235, 0.85)', backgroundColor: 'rgba(38, 128, 235, 0.65)', borderColor: '#2680eb', hoverBorderColor: '#1d68c4' },
+    colors: {
+      theme: {
+        ...THEME_COLORS[theme],
+      },
+      chart: {
+        text,
+        line,
+        views: {
+          hoverBackgroundColor: primaryColor.alpha(0.7).toRgbString(),
+          backgroundColor: primaryColor.alpha(0.4).toRgbString(),
+          borderColor: primaryColor.alpha(0.7).toRgbString(),
+          hoverBorderColor: primaryColor.toRgbString(),
+        },
+        visitors: {
+          hoverBackgroundColor: primaryColor.alpha(0.9).toRgbString(),
+          backgroundColor: primaryColor.alpha(0.6).toRgbString(),
+          borderColor: primaryColor.alpha(0.9).toRgbString(),
+          hoverBorderColor: primaryColor.toRgbString(),
+        },
+      },
+      map: {
+        baseColor: primary,
+        fillColor: fill,
+        strokeColor: primary,
+        hoverColor: primary,
+      },
     },
-    map: { baseColor: isDark ? '#27272a' : '#e9edf2', fillColor: isDark ? '#a864cc' : '#6b2d8b', strokeColor: isDark ? '#3f3f46' : '#d1d5db', hoverColor: isDark ? '#b87dd6' : '#582473' },
   };
 }

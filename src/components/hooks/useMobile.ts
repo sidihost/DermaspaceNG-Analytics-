@@ -1,1 +1,9 @@
-'use client'; import { useEffect, useState } from 'react'; export function useMobile(bp = 1024) { const [isMobile, set] = useState(false); useEffect(() => { const c = () => set(window.innerWidth < bp); c(); window.addEventListener('resize', c); return () => window.removeEventListener('resize', c); }, [bp]); return { isMobile }; }
+import { useBreakpoint } from '@umami/react-zen';
+
+export function useMobile() {
+  const breakpoint = useBreakpoint();
+  const isMobile = ['base', 'sm', 'md'].includes(breakpoint);
+  const isPhone = ['base', 'sm'].includes(breakpoint);
+
+  return { breakpoint, isMobile, isPhone };
+}

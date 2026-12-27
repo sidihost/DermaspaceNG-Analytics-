@@ -10,7 +10,7 @@ import {
   Loading,
   TextField,
 } from '@umami/react-zen';
-import { useMessages, useReportQuery, useUpdateQuery } from '@/components/hooks';
+import { useGoalDefinitionQuery, useMessages, useMobile, useUpdateQuery } from '@/components/hooks';
 import { ActionSelect } from '@/components/input/ActionSelect';
 import { LookupField } from '@/components/input/LookupField';
 
@@ -25,17 +25,19 @@ export function GoalEditForm({
   onSave?: () => void;
   onClose?: () => void;
 }) {
-  const { formatMessage, labels } = useMessages();
-  const { data } = useReportQuery(id);
-  const { mutateAsync, error, isPending, touch } = useUpdateQuery(`/reports${id ? `/${id}` : ''}`);
+  const { t, labels } = useMessages();
+  const { isMobile } = useMobile();
+  const { data } = useGoalDefinitionQuery(websiteId, id);
+  const { mutateAsync, error, isPending, touch } = useUpdateQuery(
+    `/websites/${websiteId}/goals${id ? `/${id}` : ''}`,
+  );
 
   const handleSubmit = async (formData: Record<string, any>) => {
     await mutateAsync(
-      { ...formData, type: 'goal', websiteId },
+      { name: formData.name, description: formData.description, parameters: formData.parameters },
       {
         onSuccess: async () => {
-          if (id) touch(`report:${id}`);
-          touch('reports:goal');
+          touch('websites:goals');
           onSave?.();
           onClose?.();
         },
@@ -59,38 +61,59 @@ export function GoalEditForm({
 
         return (
           <>
-            <FormField
-              name="name"
-              label={formatMessage(labels.name)}
-              rules={{ required: formatMessage(labels.required) }}
-            >
+            <FormField name="name" label={t(labels.name)} rules={{ required: t(labels.required) }}>
               <TextField autoFocus />
             </FormField>
-            <Column gap="3">
-              <Label>{formatMessage(labels.action)}</Label>
-              <Grid columns={{ xs: '1fr', sm: '200px 1fr' }} gap="3">
-                <FormField
-                  name="parameters.type"
-                  rules={{ required: formatMessage(labels.required) }}
-                >
-                  <ActionSelect />
-                </FormField>
-                <FormField
-                  name="parameters.value"
-                  rules={{ required: formatMessage(labels.required) }}
-                >
-                  {({ field }) => {
-                    return <LookupField websiteId={websiteId} type={type} {...field} />;
-                  }}
-                </FormField>
-              </Grid>
+            <Column gap="2">
+              <Label>{t(labels.action)}</Label>
+              {isMobile ? (
+                <Column gap style={{ minWidth: 0 }}>
+                  <FormField name="parameters.type" rules={{ required: t(labels.required) }}>
+                    <ActionSelect />
+                  </FormField>
+                  <FormField name="parameters.value" rules={{ required: t(labels.required) }}>
+                    {({ field }) => {
+                      return (
+                        <LookupField
+                          websiteId={websiteId}
+                          type={type}
+                          allowCustomValue
+                          {...field}
+                        />
+                      );
+                    }}
+                  </FormField>
+                </Column>
+              ) : (
+                <Grid columns="260px 1fr" gap>
+                  <Column style={{ minWidth: 0 }}>
+                    <FormField name="parameters.type" rules={{ required: t(labels.required) }}>
+                      <ActionSelect />
+                    </FormField>
+                  </Column>
+                  <Column style={{ minWidth: 0 }}>
+                    <FormField name="parameters.value" rules={{ required: t(labels.required) }}>
+                      {({ field }) => {
+                        return (
+                          <LookupField
+                            websiteId={websiteId}
+                            type={type}
+                            allowCustomValue
+                            {...field}
+                          />
+                        );
+                      }}
+                    </FormField>
+                  </Column>
+                </Grid>
+              )}
             </Column>
 
             <FormButtons>
               <Button onPress={onClose} isDisabled={isPending}>
-                {formatMessage(labels.cancel)}
+                {t(labels.cancel)}
               </Button>
-              <FormSubmitButton>{formatMessage(labels.save)}</FormSubmitButton>
+              <FormSubmitButton>{t(labels.save)}</FormSubmitButton>
             </FormButtons>
           </>
         );

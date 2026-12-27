@@ -1,6 +1,27 @@
-'use client'; import { useCallback, useState } from 'react'; import { useNavigation } from './useNavigation';
-export function usePagedQuery<T = any>({ queryKey, queryFn, pageSize = 20 }: any) {
-  const { query } = useNavigation(); const [params, setParams] = useState<any>({ page: Number(query?.page || 1), pageSize, search: query?.search || '', orderBy: query?.orderBy || '' });
-  const result = queryFn ? queryFn(params) : { data: null, isLoading: false, isFetching: false, error: null };
-  return { result: result?.data as any, params, setParams, setPage: useCallback((p: number) => setParams((x: any) => ({ ...x, page: p })), []), setSearch: useCallback((s: string) => setParams((x: any) => ({ ...x, search: s, page: 1 })), []), setOrderBy: useCallback((o: string) => setParams((x: any) => ({ ...x, orderBy: o })), []), query: result, ...result, queryKey };
+import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
+import type { PageResult } from '@/lib/types';
+import { useApi } from './useApi';
+import { useNavigation } from './useNavigation';
+
+export function usePagedQuery<TData = any, TError = Error>({
+  queryKey,
+  queryFn,
+  ...options
+}: Omit<
+  UseQueryOptions<PageResult<TData>, TError, PageResult<TData>, readonly unknown[]>,
+  'queryFn' | 'queryKey'
+> & {
+  queryKey: readonly unknown[];
+  queryFn: (params?: object) => Promise<PageResult<TData>> | PageResult<TData>;
+}): UseQueryResult<PageResult<TData>, TError> {
+  const {
+    query: { page, search, orderBy, sortDescending },
+  } = useNavigation();
+  const { useQuery } = useApi();
+
+  return useQuery<PageResult<TData>, TError>({
+    queryKey: [...queryKey, page, search, orderBy, sortDescending] as const,
+    queryFn: () => queryFn({ page, search, orderBy, sortDescending }),
+    ...options,
+  });
 }

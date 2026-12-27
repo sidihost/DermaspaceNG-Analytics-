@@ -27,25 +27,27 @@ jobs:
 
           git remote add upstream https://github.com/umami-software/umami.git || true
           git fetch upstream master --tags
+          # Follow published releases, not unreleased work on upstream master.
+          RELEASE=$(gh release view --repo umami-software/umami --json tagName --jq .tagName)
 
           DEFAULT_BRANCH=$(git remote show origin | awk '/HEAD branch/ {print $NF}')
           SYNC_BRANCH="sync/upstream-umami-$(date +%Y%m%d)"
 
           git checkout -b "$SYNC_BRANCH" "origin/$DEFAULT_BRANCH"
-          if git merge --no-commit --no-ff upstream/master; then
+          if git merge --no-commit --no-ff "$RELEASE"; then
             if git diff --cached --quiet; then
               echo "Already up to date with upstream Umami."
               exit 0
             fi
-            git commit -m "chore: sync upstream umami UI & core updates"
+            git commit -m "chore: sync upstream umami $RELEASE"
             git push -u origin "$SYNC_BRANCH"
             gh pr create \
               --base "$DEFAULT_BRANCH" \
               --head "$SYNC_BRANCH" \
-              --title "Sync upstream Umami updates" \
-              --body "Automated sync from \`umami-software/umami\` (master). Review conflicts and verify DermaspaceNG branding before merging."
+              --title "Sync upstream Umami $RELEASE" \
+              --body "Automated sync from \`umami-software/umami\` ($RELEASE). Review conflicts and verify DermaspaceNG branding before merging."
           else
-            echo "Merge conflicts detected while merging upstream/master. Resolve manually in a local branch."
+            echo "Merge conflicts detected while merging $RELEASE. Resolve manually in a local branch."
             git merge --abort || true
             exit 1
           fi

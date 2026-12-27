@@ -1,13 +1,71 @@
-'use client'; import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'; import { useCallback } from 'react'; import { getClientAuthToken } from '@/lib/client'; import { buildUrl } from '@/lib/url'; import store from '@/store/app';
-const BASE = process.env.basePath || '';
-async function req(method: string, path: string, params?: any, body?: any) {
-  const token = getClientAuthToken(); const st = store.getState().shareToken?.token;
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (token) headers.Authorization = 'Bearer ' + token; if (st) headers['x-umami-share-token'] = st; if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const res = await fetch(BASE + '/api' + buildUrl(path, params), { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
-  if (!res.ok) { let b: any = null; try { b = await res.json(); } catch {} const e: any = new Error(b?.error?.message || b?.message || 'HTTP ' + res.status); e.status = res.status; e.code = b?.code || b?.error?.code; throw e; }
-  const txt = await res.text(); return txt ? JSON.parse(txt) : null;
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { getApiUrl } from '@/lib/api-url';
+import { getClientAuthToken } from '@/lib/client';
+import { SHARE_CONTEXT_HEADER, SHARE_TOKEN_HEADER } from '@/lib/constants';
+import { type FetchResponse, httpDelete, httpGet, httpPatch, httpPost, httpPut } from '@/lib/fetch';
+import { useApp } from '@/store/app';
+
+async function handleResponse(res: FetchResponse): Promise<any> {
+  if (!res.ok) {
+    const { message, code, status } = res?.data?.error || {};
+
+    return Promise.reject(Object.assign(new Error(message), { code, status }));
+  }
+  return Promise.resolve(res.data);
 }
+
 export function useApi() {
-  return { get: useCallback((u: string, p?: any) => req('GET', u, p), []), post: useCallback((u: string, d?: any, p?: any) => req('POST', u, p, d), []), put: useCallback((u: string, d?: any, p?: any) => req('PUT', u, p, d), []), del: useCallback((u: string, p?: any) => req('DELETE', u, p), []), useQuery, useMutation, useQueryClient };
+  const shareId = useApp(state => state.share?.shareId);
+  const shareToken = useApp(state => state.shareToken?.token);
+
+  const shareHeaders =
+    shareId && shareToken ? { [SHARE_TOKEN_HEADER]: shareToken, [SHARE_CONTEXT_HEADER]: '1' } : {};
+
+  const getUrl = (url: string) => {
+    return getApiUrl(url);
+  };
+
+  // Read the token per request: the callbacks below are memoized, and changing the password replaces it.
+  const getHeaders = (headers: any = {}) => {
+    return { authorization: `Bearer ${getClientAuthToken()}`, ...shareHeaders, ...headers };
+  };
+
+  return {
+    get: useCallback(
+      async (url: string, params: object = {}, headers: object = {}) => {
+        return httpGet(getUrl(url), params, getHeaders(headers)).then(handleResponse);
+      },
+      [httpGet],
+    ),
+
+    post: useCallback(
+      async (url: string, params: object = {}, headers: object = {}) => {
+        return httpPost(getUrl(url), params, getHeaders(headers)).then(handleResponse);
+      },
+      [httpPost],
+    ),
+
+    put: useCallback(
+      async (url: string, params: object = {}, headers: object = {}) => {
+        return httpPut(getUrl(url), params, getHeaders(headers)).then(handleResponse);
+      },
+      [httpPut],
+    ),
+
+    patch: useCallback(
+      async (url: string, params: object = {}, headers: object = {}) => {
+        return httpPatch(getUrl(url), params, getHeaders(headers)).then(handleResponse);
+      },
+      [httpPatch],
+    ),
+    del: useCallback(
+      async (url: string, params: object = {}, headers: object = {}) => {
+        return httpDelete(getUrl(url), params, getHeaders(headers)).then(handleResponse);
+      },
+      [httpDelete],
+    ),
+    useQuery,
+    useMutation,
+  };
 }

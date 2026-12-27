@@ -1,1 +1,17 @@
-import { useApi } from '../useApi'; export function useWebsiteQuery(w: string, o?: any) { const { get, useQuery } = useApi(); return useQuery<any>({ queryKey: ['websites', w], queryFn: () => get('/websites/' + w), enabled: !!w, ...o }); }
+import { keepPreviousData } from '@tanstack/react-query';
+import type { ReactQueryOptions } from '@/lib/types';
+import { useApi } from '../useApi';
+import { useModified } from '../useModified';
+
+export function useWebsiteQuery(websiteId?: string, options?: ReactQueryOptions) {
+  const { get, useQuery } = useApi();
+  const { modified } = useModified(`website:${websiteId}`);
+
+  return useQuery({
+    queryKey: ['website', { websiteId, modified }],
+    queryFn: () => get(`/websites/${websiteId}`),
+    enabled: !!websiteId,
+    placeholderData: keepPreviousData,
+    ...options,
+  });
+}

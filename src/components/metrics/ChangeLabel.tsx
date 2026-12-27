@@ -1,1 +1,60 @@
-'use client'; import { Row, Text } from '@umami/react-zen'; import { ArrowDown, ArrowUp } from 'lucide-react'; export function ChangeLabel({ value, reverseColors, children }: any) { const n = Number(value || 0); const good = reverseColors ? n < 0 : n >= 0; const color = n === 0 ? 'var(--base-color-7)' : good ? '#4b9b4b' : '#e34850'; return (<Row alignItems="center" gap="1" style={{ color, fontSize: '0.75rem', fontWeight: 600, padding: '2px 6px', borderRadius: 6, backgroundColor: n === 0 ? 'transparent' : good ? 'rgba(75,155,75,0.12)' : 'rgba(227,72,80,0.12)' }}>{n !== 0 && (n >= 0 ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}<Text>{children ?? Math.abs(n) + '%'}</Text></Row>); }
+import { Icon, Row, type RowProps, Text } from '@umami/react-zen';
+import type { ReactNode } from 'react';
+import { ArrowRight } from '@/components/icons';
+
+const STYLES = {
+  positive: {
+    color: `var(--zen-status-success)`,
+    background: `var(--zen-status-success-bg)`,
+  },
+  negative: {
+    color: `var(--zen-status-error)`,
+    background: `var(--zen-status-error-bg)`,
+  },
+  neutral: {
+    color: `var(--zen-fg-muted)`,
+    background: `var(--zen-surface-raised)`,
+  },
+};
+
+export function ChangeLabel({
+  value,
+  size,
+  reverseColors,
+  children,
+  ...props
+}: {
+  value: number;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  title?: string;
+  reverseColors?: boolean;
+  showPercentage?: boolean;
+  children?: ReactNode;
+} & RowProps) {
+  const positive = value >= 0;
+  const negative = value < 0;
+  const neutral = value === 0 || Number.isNaN(value);
+  const good = reverseColors ? negative : positive;
+
+  const style =
+    STYLES[good && 'positive'] || STYLES[!good && 'negative'] || STYLES[neutral && 'neutral'];
+
+  return (
+    <Row
+      {...props}
+      style={style}
+      alignItems="center"
+      alignSelf="flex-start"
+      paddingX="2"
+      paddingY="1"
+      gap="2"
+    >
+      {!neutral && (
+        <Icon rotate={positive ? -90 : 90} size={size}>
+          <ArrowRight />
+        </Icon>
+      )}
+      <Text>{children || value}</Text>
+    </Row>
+  );
+}
